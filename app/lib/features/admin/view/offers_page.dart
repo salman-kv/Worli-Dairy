@@ -84,12 +84,9 @@ class _OfferCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(o.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-              Pill(
-                status,
-                color: live ? AppColors.green : AppColors.muted,
-                background: live ? AppColors.greenLight : const Color(0xFFEEEEEA),
-              ),
+              Expanded(child: Text(o.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+              const SizedBox(width: 8),
+              live ? Pill.good(status) : Pill.off(status),
             ],
           ),
           if (o.description.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(o.description)),
@@ -102,7 +99,7 @@ class _OfferCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${stats.customers} ${stats.customers == 1 ? 'customer' : 'customers'} used it  ·  ${rupees(stats.discount)} discount given',
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
               const Text('On'),

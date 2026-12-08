@@ -34,8 +34,7 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 16),
                 _SmallStats(s),
                 const SizedBox(height: 24),
-                Text("Today's delivery status", style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 12),
+                const SubHeading("Today's delivery status"),
                 if (s.routes.isEmpty)
                   const EmptyState(icon: Icons.two_wheeler, text: 'No riders yet. Add one in the Riders section.')
                 else
@@ -56,20 +55,29 @@ class _HeroMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(color: AppColors.green, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF1B2A6B), Color(0xFF0F1646)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Delivered today: ${s.delivered} of ${s.total} stops (${s.percent}%)',
-            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+          const Text('DELIVERED TODAY', style: TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: '${s.delivered}', style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w700)),
+              TextSpan(text: ' of ${s.total} stops', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+              TextSpan(text: '  (${s.percent}%)', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+            ]),
+            style: const TextStyle(color: Colors.white, height: 1.15),
           ),
           const SizedBox(height: 16),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: s.total == 0 ? 0 : s.delivered / s.total,
-              minHeight: 14,
+              minHeight: 12,
               backgroundColor: Colors.white24,
               color: AppColors.gold,
             ),
@@ -131,14 +139,14 @@ class _StatCard extends StatelessWidget {
       child: InfoCard(
         child: Row(
           children: [
-            Icon(icon, size: 36, color: alert ? AppColors.red : AppColors.green),
+            IconBadge(icon, color: alert ? AppColors.red : AppColors.navy, background: alert ? AppColors.redLight : AppColors.navyLight),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: const TextStyle(color: AppColors.muted)),
-                  Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: alert ? AppColors.red : AppColors.ink)),
+                  Text(value, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: alert ? AppColors.red : AppColors.ink)),
                   Text(note, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                 ],
               ),
@@ -163,9 +171,9 @@ class _RouteCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.two_wheeler, color: AppColors.green),
-              const SizedBox(width: 8),
-              Expanded(child: Text(r.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+              const IconBadge(Icons.two_wheeler),
+              const SizedBox(width: 12),
+              Expanded(child: Text(r.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
               Text('${r.total} stops', style: const TextStyle(color: AppColors.muted)),
             ],
           ),
@@ -174,9 +182,9 @@ class _RouteCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              Pill('${r.delivered} delivered', color: AppColors.green, background: AppColors.greenLight),
-              Pill('${r.pending} pending', color: const Color(0xFF8A6100), background: AppColors.goldLight),
-              Pill('${r.notDelivered} not delivered', color: AppColors.red, background: AppColors.redLight),
+              Pill.good('${r.delivered} delivered'),
+              Pill.warn('${r.pending} pending'),
+              Pill.bad('${r.notDelivered} not delivered'),
             ],
           ),
           if (r.total > 0) ...[
@@ -199,7 +207,7 @@ class _SplitBar extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(5),
       child: Row(children: [
-        part(r.delivered, AppColors.green),
+        part(r.delivered, AppColors.success),
         part(r.pending, AppColors.gold),
         part(r.notDelivered, AppColors.red),
       ]),

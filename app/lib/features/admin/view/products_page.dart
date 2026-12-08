@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../../models/product.dart';
@@ -62,10 +63,23 @@ class _ProductTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        contentPadding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
         onTap: onEdit,
-        title: Text(p.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: p.active ? AppColors.ink : AppColors.muted)),
-        subtitle: Text('${rupees(p.price)}  ·  ${p.category}${p.active ? '' : '  ·  inactive'}'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        leading: Opacity(
+          opacity: p.active ? 1 : 0.5,
+          child: SizedBox(width: 56, height: 56, child: ProductPhoto(product: p, height: 56, radius: 12)),
+        ),
+        title: Text(p.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: p.active ? AppColors.ink : AppColors.muted)),
+        subtitle: Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(rupees(p.price), style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.rust)),
+            Text(p.category, style: const TextStyle(color: AppColors.muted)),
+            if (!p.active) const Pill.off('inactive'),
+          ],
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -52,10 +52,10 @@ class SettingsPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        const Icon(Icons.wifi_off, color: AppColors.green),
-                        const SizedBox(width: 8),
-                        const Expanded(child: Text('Offline grace', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-                        Text('${s.graceMinutes} min', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.green)),
+                        const IconBadge(Icons.wifi_off),
+                        const SizedBox(width: 12),
+                        const Expanded(child: Text('Offline grace', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+                        Text('${s.graceMinutes} min', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.navy)),
                       ]),
                       const SizedBox(height: 4),
                       const Text(
@@ -104,14 +104,14 @@ class _TimeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(icon, color: AppColors.green),
-            const SizedBox(width: 8),
-            Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
-            Text(time, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.green)),
+            IconBadge(icon),
+            const SizedBox(width: 12),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+            Text(time, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.navy)),
           ]),
-          const SizedBox(height: 4),
-          Text(explanation, style: const TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          Text(explanation, style: const TextStyle(color: AppColors.muted, height: 1.4)),
+          const SizedBox(height: 14),
           OutlinedButton.icon(style: compactOutlined, onPressed: onChange, icon: const Icon(Icons.schedule), label: const Text('Change time')),
         ],
       ),

@@ -15,12 +15,17 @@ Future<String?> showNotDeliveredSheet(BuildContext context, Stop stop) {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Not delivered: ${stop.customerName}', style: RiderText.title),
         const SizedBox(height: 4),
-        const Text('Why?', style: RiderText.body),
+        Text('Why?', style: RiderText.body.copyWith(color: RiderColors.calm)),
         const SizedBox(height: 14),
         for (final reason in NotDeliveredReason.riderChoices) ...[
           FilledButton.tonal(
             onPressed: () => Navigator.pop(context, reason),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(64),
+              backgroundColor: RiderColors.raised,
+              foregroundColor: Colors.white,
+              textStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+            ),
             child: Text(reason),
           ),
           const SizedBox(height: 10),

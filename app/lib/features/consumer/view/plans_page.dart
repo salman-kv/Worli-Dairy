@@ -1,20 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/format.dart';
+import '../../../core/brand.dart';
 import '../../../core/theme.dart';
-import '../../../models/subscription.dart';
 import '../cubit/plans_cubit.dart';
+import '../cubit/sub_filters.dart';
+import '../../../core/ist_time.dart';
 import 'common.dart';
 import 'create_subscription_page.dart';
 import 'home_cards.dart';
-import 'plan_actions.dart';
-import 'product_grid.dart';
+import 'plans_addons.dart';
+import 'plans_notice.dart';
 import 'subscription_card.dart';
 
-/// Plans tab: my subscriptions, one-time extras, and the product catalogue.
-class PlansPage extends StatelessWidget {
+/// My plans (pushed from the Orders tab): Current / Past pills, the cutoff
+/// notice, subscription cards and one-time add-ons.
+class PlansPage extends StatefulWidget {
   const PlansPage({super.key});
+
+  /// Opens "My plans" as its own screen. The cubit is passed along because
+  /// pushed pages sit outside the shell's widget tree.
+  static void open(BuildContext context) {
+    final cubit = context.read<PlansCubit>();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(value: cubit, child: const PlansPage()),
+    ));
+  }
+
+  @override
+  State<PlansPage> createState() => _PlansPageState();
+}
+
+class _PlansPageState extends State<PlansPage> {
+  bool _past = false;
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +40,9 @@ class PlansPage extends StatelessWidget {
       builder: (context, state) {
         final loaded = !state.loading && state.error == null;
         return Scaffold(
-          appBar: AppBar(title: const Text('Plans')),
+          appBar: titleBar('My plans', back: true),
           // The button only shows once there is a subscription (the empty state has its own).
-          floatingActionButton: loaded && state.activeSubs.isNotEmpty
+          floatingActionButton: loaded && !_past && state.activeSubs.isNotEmpty
               ? FloatingActionButton.extended(
                   onPressed: () => CreateSubscriptionPage.open(context),
                   icon: const Icon(Icons.add),
@@ -39,14 +57,23 @@ class PlansPage extends StatelessWidget {
 
   Widget _content(BuildContext context, PlansState state) {
     final cubit = context.read<PlansCubit>();
-    final subs = state.activeSubs;
-    final trial = state.trialOffer;
+    final live = liveSubs(state.subs, IstTime.todayId(state.now));
+    final subs = _past ? [for (final s in state.subs) if (!live.contains(s)) s] : live;
+    final trial = _past ? null : state.trialOffer;
 
     return ListView(
       // Extra space at the bottom so nothing hides behind the floating button.
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
       children: [
-        CutoffBanner(now: state.now, settings: state.settings),
+        Row(
+          children: [
+            _pill('Current', !_past),
+            const SizedBox(width: 12),
+            _pill('Past', _past),
+          ],
+        ),
+        const SizedBox(height: 16),
+        PlansNotice(now: state.now, settings: state.settings),
         if (trial != null) ...[
           const SizedBox(height: 16),
           InfoBanner(
@@ -54,64 +81,35 @@ class PlansPage extends StatelessWidget {
             color: AppColors.gold,
             background: AppColors.goldLight,
             text: trialOfferText(trial),
-            actionLabel: subs.isEmpty ? 'Use this offer' : null,
+            actionLabel: live.isEmpty ? 'Use this offer' : null,
             onAction: () => CreateSubscriptionPage.open(context),
           ),
         ],
-        const SectionTitle('My subscriptions'),
+        const SizedBox(height: 16),
         if (subs.isEmpty)
-          Card(
-            child: EmptyState(
-              icon: Icons.water_drop_outlined,
-              title: 'No subscriptions yet',
-              text: 'Get fresh milk at your door every morning. Pick a product below or start one now.',
-              buttonLabel: 'Start your first subscription',
-              onPressed: () => CreateSubscriptionPage.open(context),
-            ),
-          )
+          Card(child: _empty(context))
         else
           for (final s in subs)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: SubscriptionCard(sub: s, product: state.productById(s.productId), cubit: cubit),
+              child: SubscriptionCard(sub: s, product: state.productById(s.productId), cubit: cubit, past: _past),
             ),
-        SectionTitle(
-          'One-time add-ons',
-          trailing: TextButton.icon(onPressed: () => showAddOnSheet(context, cubit), icon: const Icon(Icons.add), label: const Text('Add')),
-        ),
-        _addOns(context, state, cubit),
-        const SectionTitle('Explore products'),
-        ProductGrid(state: state),
+        if (!_past) PlansAddOns(state: state, cubit: cubit),
       ],
     );
   }
 
-  /// Extra items already booked, each with a Remove button while still editable.
-  Widget _addOns(BuildContext context, PlansState state, PlansCubit cubit) {
-    final addOns = state.upcomingAddOns;
-    if (addOns.isEmpty) {
-      return const EmptyHint(icon: Icons.add_shopping_cart, text: 'Need something extra, like one more curd? Tap Add, or pick a product below.');
+  Widget _pill(String label, bool selected) => ChoicePill(label: label, selected: selected, onTap: () => setState(() => _past = label == 'Past'));
+
+  Widget _empty(BuildContext context) {
+    if (_past) {
+      return const CowEmpty(title: 'No past plans', text: 'Plans you cancel or finish will show up here.');
     }
-    return Column(
-      children: [
-        for (final a in addOns)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Card(
-              child: ListTile(
-                leading: const Icon(Icons.add_shopping_cart, color: AppColors.green),
-                title: Text('${a.qty} x ${state.productById(a.productId)?.title ?? 'Item'}'),
-                subtitle: Text('Only for ${prettyDay(a.day)}'),
-                trailing: TextButton(onPressed: () => _remove(context, cubit, a), child: const Text('Remove')),
-              ),
-            ),
-          ),
-      ],
+    return CowEmpty(
+      title: 'No active plans',
+      text: 'Set up a plan and fresh milk arrives on your schedule.',
+      buttonLabel: 'Browse products',
+      onPressed: () => CreateSubscriptionPage.open(context),
     );
-  }
-
-  Future<void> _remove(BuildContext context, PlansCubit cubit, AddOn a) async {
-    final error = await cubit.removeAddOn(a);
-    if (context.mounted) showMsg(context, error ?? 'Add-on removed.');
   }
 }

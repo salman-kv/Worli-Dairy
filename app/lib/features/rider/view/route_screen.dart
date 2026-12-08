@@ -65,15 +65,21 @@ class _RouteScreenState extends State<RouteScreen> with WidgetsBindingObserver {
       },
       child: Scaffold(
         appBar: AppBar(
-          toolbarHeight: 60,
-          titleSpacing: 16,
-          title: BlocBuilder<RiderCubit, RiderState>(
-            buildWhen: (a, b) => a.day != b.day,
-            builder: (context, state) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.profile.name, style: RiderText.title.copyWith(fontSize: 20), maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text(prettyDay(state.day), style: RiderText.tiny, maxLines: 1),
-            ]),
-          ),
+          toolbarHeight: 72,
+          titleSpacing: 12,
+          title: Row(children: [
+            const LogoPlate(),
+            const SizedBox(width: 12),
+            Expanded(
+              child: BlocBuilder<RiderCubit, RiderState>(
+                buildWhen: (a, b) => a.day != b.day,
+                builder: (context, state) => Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.profile.name, style: RiderText.title.copyWith(fontSize: 20), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(prettyDay(state.day), style: RiderText.tiny.copyWith(color: RiderColors.calm), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+            ),
+          ]),
           actions: [
             // Performance chip lives in the top row so it costs no extra height.
             BlocBuilder<RiderCubit, RiderState>(

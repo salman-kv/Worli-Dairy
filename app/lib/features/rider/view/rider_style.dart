@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 
-/// Colours and text sizes that stay readable in the dark, at arm's length.
+import '../../../core/brand.dart';
+
+/// Colours that stay readable in the dark navy theme, at arm's length.
 class RiderColors {
   static const done = Color(0xFF7BD389); // delivered / synced
-  static const warn = Color(0xFFFFC857); // waiting, instructions
-  static const calm = Color(0xFFB9C4D6); // neutral info, not alarming
-  static const disabledFill = Color(0xFF2A312C); // disabled button background
-  static const disabledText = Color(0xFFB7C0B9); // disabled text, still readable
+  static const warn = Color(0xFFF1C363); // pending, waiting, instructions (brand gold)
+  static const bad = Color(0xFFFF8A72); // not delivered
+  static const calm = Color(0xFFC3CBEA); // neutral info, not alarming
+  static const raised = Color(0xFF222C6B); // chips and buttons sitting on a card
+  static const disabledFill = Color(0xFF262E63); // disabled button background
+  static const disabledText = Color(0xFFB9C0DE); // disabled text, still readable
 }
 
+/// Text sizes used across the rider screens.
 class RiderText {
   static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
   static const body = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
@@ -17,7 +22,7 @@ class RiderText {
 }
 
 /// A rounded coloured strip with an icon and a line of text.
-/// With [filled] it is solid with black text (the delivery instructions),
+/// With [filled] it is solid with dark text (the delivery instructions),
 /// which is the easiest thing to read in the dark.
 class InfoStrip extends StatelessWidget {
   final IconData icon;
@@ -28,13 +33,13 @@ class InfoStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fore = filled ? Colors.black : color;
+    final fore = filled ? const Color(0xFF1B1400) : color;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: filled ? color : color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: color, width: 1.5),
       ),
       child: Row(children: [
@@ -55,7 +60,7 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(20),
@@ -64,6 +69,48 @@ class Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 4)],
           Flexible(child: Text(text, style: RiderText.tiny.copyWith(color: color, fontWeight: FontWeight.w800))),
+        ]),
+      );
+}
+
+/// The brand logo on a white rounded plate, so the navy logo shows on dark.
+class LogoPlate extends StatelessWidget {
+  final double height;
+  const LogoPlate({super.key, this.height = 34});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+        child: BrandLogo(height: height),
+      );
+}
+
+/// The status of a stop: pending (gold), delivered (green) or not delivered (red).
+class StatusChip extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final Color color;
+  const StatusChip({super.key, required this.text, required this.icon, required this.color});
+
+  const StatusChip.pending({super.key, this.text = 'Pending'})
+      : icon = Icons.schedule,
+        color = RiderColors.warn;
+  const StatusChip.delivered({super.key, this.text = 'Delivered'})
+      : icon = Icons.check_circle,
+        color = RiderColors.done;
+  const StatusChip.notDelivered({super.key, this.text = 'Not delivered'})
+      : icon = Icons.cancel,
+        color = RiderColors.bad;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 6),
+          Text(text, style: RiderText.small.copyWith(color: color, fontWeight: FontWeight.w800)),
         ]),
       );
 }

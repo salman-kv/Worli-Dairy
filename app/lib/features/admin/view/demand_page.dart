@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/catalog_repository.dart';
@@ -42,8 +43,7 @@ class DemandPage extends StatelessWidget {
                 else ...[
                   _TotalsCard(s),
                   const SizedBox(height: 24),
-                  Text('Packing by rider', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 12),
+                  const SubHeading('Packing by rider'),
                   for (final p in s.packs) Padding(padding: const EdgeInsets.only(bottom: 12), child: _PackCard(p)),
                 ],
               ],
@@ -90,12 +90,13 @@ class _StatusBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: locked ? AppColors.greenLight : AppColors.goldLight,
+        color: locked ? AppColors.navyLight : AppColors.goldLight,
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: locked ? AppColors.navy.withValues(alpha: 0.15) : AppColors.gold.withValues(alpha: 0.5)),
       ),
       child: Row(
         children: [
-          Icon(locked ? Icons.lock : Icons.lock_open, color: locked ? AppColors.green : const Color(0xFF8A6100)),
+          Icon(locked ? Icons.lock : Icons.lock_open, color: locked ? AppColors.navy : warnInk),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -103,7 +104,7 @@ class _StatusBanner extends StatelessWidget {
               children: [
                 Text(
                   locked ? 'LOCKED' : 'Open until ${s.cutoffLabel}, may still change',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: locked ? AppColors.green : const Color(0xFF8A6100)),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: locked ? AppColors.navy : warnInk),
                 ),
                 Text(
                   locked
@@ -130,18 +131,22 @@ class _TotalsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Total to procure (${s.stopCount} stops)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          for (final e in s.totals.entries)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(child: Text(e.key, style: const TextStyle(fontSize: 16))),
-                  Text('${e.value}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.green)),
-                ],
-              ),
-            ),
+          Text('Total to procure (${s.stopCount} stops)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          TileGroup(
+            children: [
+              for (final e in s.totals.entries)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(e.key, style: const TextStyle(fontSize: 16))),
+                      Text('${e.value}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.navy)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -160,19 +165,19 @@ class _PackCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.two_wheeler, color: AppColors.green),
-              const SizedBox(width: 8),
-              Expanded(child: Text(pack.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+              const IconBadge(Icons.two_wheeler),
+              const SizedBox(width: 12),
+              Expanded(child: Text(pack.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
               Text('${pack.stops} stops', style: const TextStyle(color: AppColors.muted)),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           for (final e in pack.totals.entries)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
                 Expanded(child: Text(e.key)),
-                Text('${e.value}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text('${e.value}', style: const TextStyle(fontWeight: FontWeight.w600)),
               ]),
             ),
         ],

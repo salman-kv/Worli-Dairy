@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'rider_style.dart';
 
 /// The three buttons of a stop: a big Delivered button, with Navigate and
-/// Not delivered side by side below it. All are at least 56 dp tall.
+/// Not delivered side by side below it. All are at least 60 dp tall.
 class StopActions extends StatelessWidget {
   final bool canDeliver;
   final bool missed;
@@ -24,11 +24,11 @@ class StopActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final red = Theme.of(context).colorScheme.error;
+    const red = RiderColors.bad;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (missed) ...[
         const SizedBox(height: 10),
-        const InfoStrip(icon: Icons.block, text: 'Not delivered (missed window)', color: RiderColors.calm),
+        const InfoStrip(icon: Icons.block, text: 'Not delivered (missed window)', color: RiderColors.bad),
       ],
       const SizedBox(height: 12),
       FilledButton.icon(
@@ -36,7 +36,7 @@ class StopActions extends StatelessWidget {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(68),
           backgroundColor: RiderColors.done,
-          foregroundColor: Colors.black,
+          foregroundColor: const Color(0xFF1B1400),
           disabledBackgroundColor: RiderColors.disabledFill,
           disabledForegroundColor: RiderColors.disabledText,
           textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
@@ -82,7 +82,7 @@ class _SideButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(56),
+          minimumSize: const Size.fromHeight(60),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           foregroundColor: color,
           disabledForegroundColor: RiderColors.disabledText,

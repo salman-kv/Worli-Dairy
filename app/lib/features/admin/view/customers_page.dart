@@ -74,20 +74,27 @@ class _CustomerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = row.profile;
-    final balanceColor = row.low ? AppColors.red : AppColors.green;
+    final balanceColor = row.low ? AppColors.red : AppColors.ink;
+    final initial = p.name.trim().isEmpty ? '?' : p.name.trim()[0].toUpperCase();
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CustomerDetailPage(row: row))),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: AppColors.navy,
+                child: Text(initial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 17)),
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    Text(p.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text('${p.phone}  ·  Rider: ${row.riderName}', style: const TextStyle(color: AppColors.muted)),
                     const SizedBox(height: 4),
@@ -99,9 +106,8 @@ class _CustomerTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(rupees(p.balance), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: balanceColor)),
-                  if (row.low)
-                    const Text('Low balance', style: TextStyle(color: AppColors.red, fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text(rupees(p.balance), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: balanceColor)),
+                  if (row.low) const Padding(padding: EdgeInsets.only(top: 4), child: Pill.bad('Low balance')),
                 ],
               ),
             ],

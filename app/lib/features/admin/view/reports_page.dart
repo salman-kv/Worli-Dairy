@@ -30,14 +30,14 @@ class ReportsPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text('Revenue, last 7 days', style: TextStyle(color: AppColors.muted)),
-                      Text(rupees(s.totalRevenue), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.green)),
+                      Text(rupees(s.totalRevenue), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600, color: AppColors.ink)),
                       const SizedBox(height: 16),
                       for (final d in s.days)
                         _BarRow(
                           label: prettyDay(d.day),
                           fraction: s.maxRevenue == 0 ? 0 : d.revenue / s.maxRevenue,
                           value: rupees(d.revenue),
-                          color: AppColors.green,
+                          color: AppColors.navy,
                         ),
                     ],
                   ),
@@ -47,7 +47,7 @@ class ReportsPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Not-delivered rate', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                      const Text('Not-delivered rate', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                       const Text('Share of marked stops that were not delivered. Lower is better.', style: TextStyle(color: AppColors.muted)),
                       const SizedBox(height: 16),
                       for (final d in s.days)
@@ -55,7 +55,7 @@ class ReportsPage extends StatelessWidget {
                           label: prettyDay(d.day),
                           fraction: d.notDeliveredRate / 100,
                           value: d.marked == 0 ? 'no stops' : '${d.notDeliveredRate.toStringAsFixed(0)}%  (${d.notDelivered}/${d.marked})',
-                          color: AppColors.red,
+                          color: AppColors.periwinkle,
                         ),
                     ],
                   ),
@@ -81,22 +81,22 @@ class _BarRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          SizedBox(width: 90, child: Text(label, style: const TextStyle(fontSize: 13))),
+          SizedBox(width: 74, child: Text(label, style: const TextStyle(fontSize: 13, color: AppColors.muted))),
           Expanded(
             child: LayoutBuilder(
               builder: (context, c) => Stack(
                 children: [
-                  Container(height: 18, decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(6))),
+                  Container(height: 18, decoration: BoxDecoration(color: AppColors.tile, borderRadius: BorderRadius.circular(9))),
                   Container(
                     height: 18,
                     width: c.maxWidth * fraction.clamp(0.0, 1.0),
-                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(9)),
                   ),
                 ],
               ),
             ),
           ),
-          SizedBox(width: 110, child: Text(value, textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
+          SizedBox(width: 100, child: Text(value, textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
         ],
       ),
     );

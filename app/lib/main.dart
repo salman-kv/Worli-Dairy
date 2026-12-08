@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'core/brand.dart';
 import 'core/theme.dart';
 import 'features/admin/admin_shell.dart';
 import 'features/auth/bloc/auth_bloc.dart';
@@ -65,10 +66,14 @@ class WorliDairyApp extends StatelessWidget {
           buildWhen: (a, b) => a.runtimeType != b.runtimeType || (b is LoggedIn && a is LoggedIn && a.profile.role != b.profile.role),
           builder: (context, state) {
             final isRider = state is LoggedIn && state.profile.role == Role.rider;
+            final isAdmin = state is LoggedIn && state.profile.role == Role.admin;
             return MaterialApp(
               title: 'Worli Dairy',
               debugShowCheckedModeBanner: false,
               theme: isRider ? AppTheme.riderDark() : AppTheme.light(),
+              // Consumers and the admin panel sit on the watercolour farm picture
+              // (washed out for the admin tables); riders get plain dark navy.
+              builder: (context, child) => isRider ? child! : AppBackground(scrim: isAdmin ? 0.62 : 0, child: child!),
               home: _home(state),
             );
           },

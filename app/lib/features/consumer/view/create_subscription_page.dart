@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/offer_rules.dart';
@@ -12,6 +13,7 @@ import '../../../models/subscription.dart';
 import '../cubit/plans_cubit.dart';
 import '../cutoff_text.dart';
 import 'common.dart';
+import 'shop_subscription_parts.dart';
 
 /// Create a subscription: product, quantity, frequency, start date.
 /// A live trial offer and its saving are shown BEFORE the customer confirms.
@@ -39,8 +41,6 @@ class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
   final Set<int> _weekdays = {};
   String? _startDay; // null = first editable day
   bool _busy = false;
-
-  static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   Future<void> _pickDate(String firstId) async {
     final first = IstTime.parseDay(firstId);
@@ -110,57 +110,21 @@ class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
     final trial = product == null ? null : _trial(state, product, startDay);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('New subscription')),
+      appBar: titleBar('New subscription', back: true),
       body: product == null
           ? const LoadingOrError(loading: false, error: 'No products are available right now.')
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                DropdownButtonFormField<Product>(
-                  initialValue: products.firstWhere((p) => p.id == product.id, orElse: () => product),
-                  decoration: const InputDecoration(labelText: 'Product'),
-                  items: [for (final p in products) DropdownMenuItem(value: p, child: Text('${p.title}  (${rupees(p.price)})'))],
-                  onChanged: (p) => setState(() => _product = p),
-                ),
-                const SectionTitle('Quantity per delivery'),
-                QtyStepper(value: _qty, onChanged: (v) => setState(() => _qty = v)),
-                const SectionTitle('How often'),
-                SegmentedButton<Frequency>(
-                  segments: const [
-                    ButtonSegment(value: Frequency.daily, label: Text('Daily')),
-                    ButtonSegment(value: Frequency.alternate, label: Text('Alternate')),
-                    ButtonSegment(value: Frequency.weekdays, label: Text('Weekdays')),
-                  ],
-                  selected: {_frequency},
-                  onSelectionChanged: (s) => setState(() => _frequency = s.first),
-                ),
-                if (_frequency == Frequency.weekdays) ...[
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (var d = 1; d <= 7; d++)
-                        FilterChip(
-                          label: Text(_dayNames[d - 1]),
-                          selected: _weekdays.contains(d),
-                          onSelected: (on) => setState(() => on ? _weekdays.add(d) : _weekdays.remove(d)),
-                        ),
-                    ],
-                  ),
-                ],
-                const SectionTitle('Start date'),
-                OutlinedButton.icon(
-                  onPressed: () => _pickDate(firstId),
-                  icon: const Icon(Icons.calendar_today),
-                  label: Text(longDay(startDay)),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  startDay == firstId ? appliesText(now, state.settings) : 'Your first delivery is on ${prettyDay(startDay)}.',
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 16),
-                if (trial != null)
+                _productCard(products, product),
+                const SizedBox(height: 14),
+                SectionCard(title: 'Quantity per delivery', child: QtyStepper(value: _qty, onChanged: (v) => setState(() => _qty = v))),
+                const SizedBox(height: 14),
+                _frequencyCard(),
+                const SizedBox(height: 14),
+                _startCard(firstId, startDay, now, state),
+                if (trial != null) ...[
+                  const SizedBox(height: 14),
                   InfoBanner(
                     icon: Icons.local_offer,
                     color: AppColors.gold,
@@ -169,19 +133,74 @@ class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
                         'you save ${rupees(trial.saving)}'
                         '${trial.deliveries < trial.offer.trialDays ? ' (${trial.deliveries} deliveries in that time)' : ''}.',
                   ),
-                const SizedBox(height: 16),
+                ],
+                const SizedBox(height: 20),
                 FilledButton(
                   onPressed: _busy ? null : () => _confirm(state, product, startDay, trial?.offer),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                   child: Text(_busy ? 'Starting...' : 'Confirm subscription'),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
                   'Each delivery costs ${rupees(product.price * _qty)} from your wallet. You can skip, pause or cancel any time.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
                 ),
               ],
             ),
+    );
+  }
+
+  /// Photo of the chosen product above the product dropdown.
+  Widget _productCard(List<Product> products, Product product) {
+    return SectionCard(
+      title: 'Product',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(height: 170, child: ProductPhoto(product: product, height: 170, radius: 16)),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<Product>(
+            isExpanded: true,
+            initialValue: products.firstWhere((p) => p.id == product.id, orElse: () => product),
+            items: [for (final p in products) DropdownMenuItem(value: p, child: Text('${p.title}  (${rupees(p.price)})', overflow: TextOverflow.ellipsis))],
+            onChanged: (p) => setState(() => _product = p),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _frequencyCard() {
+    return SectionCard(
+      title: 'How often',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FrequencyPills(value: _frequency, onChanged: (f) => setState(() => _frequency = f)),
+          if (_frequency == Frequency.weekdays) ...[
+            const SizedBox(height: 12),
+            WeekdayPills(selected: _weekdays, onToggle: (d, on) => setState(() => on ? _weekdays.add(d) : _weekdays.remove(d))),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _startCard(String firstId, String startDay, DateTime now, PlansState state) {
+    return SectionCard(
+      title: 'Start date',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OutlinedButton.icon(onPressed: () => _pickDate(firstId), icon: const Icon(Icons.calendar_today, size: 20), label: Text(longDay(startDay))),
+          const SizedBox(height: 10),
+          Text(
+            startDay == firstId ? appliesText(now, state.settings) : 'Your first delivery is on ${prettyDay(startDay)}.',
+            style: const TextStyle(fontSize: 15, color: AppColors.muted),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -31,9 +31,7 @@ class ComplaintsPage extends StatelessWidget {
                   if (s.open.isEmpty) const EmptyState(icon: Icons.check_circle_outline, text: 'All complaints are resolved.'),
                   for (final c in s.open) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ComplaintCard(c)),
                   if (s.resolved.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text('Resolved', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 12),
+                    const SubHeading('Resolved'),
                     for (final c in s.resolved) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ComplaintCard(c)),
                   ],
                 ],
@@ -68,8 +66,9 @@ class _ComplaintCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(c.customerName.isEmpty ? c.customerId : c.customerName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-              Pill(c.type.name.toUpperCase(), color: AppColors.red, background: AppColors.redLight),
+              Expanded(child: Text(c.customerName.isEmpty ? c.customerId : c.customerName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+              const SizedBox(width: 8),
+              Pill.bad(c.type.name.toUpperCase()),
             ],
           ),
           Text('${c.customerId}  ·  ${prettyDay(c.day)}', style: const TextStyle(color: AppColors.muted)),
@@ -90,9 +89,11 @@ class _ComplaintCard extends StatelessWidget {
           const SizedBox(height: 12),
           if (c.resolved)
             Row(children: [
-              const Icon(Icons.check_circle, color: AppColors.green, size: 20),
+              const Icon(Icons.check_circle, color: AppColors.success, size: 20),
               const SizedBox(width: 6),
-              Text(c.refund > 0 ? 'Resolved, ${rupees(c.refund)} refunded to wallet' : 'Resolved', style: const TextStyle(color: AppColors.green, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Text(c.refund > 0 ? 'Resolved, ${rupees(c.refund)} refunded to wallet' : 'Resolved', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600)),
+              ),
             ])
           else
             Wrap(

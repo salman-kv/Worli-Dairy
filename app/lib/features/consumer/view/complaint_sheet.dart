@@ -85,13 +85,20 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Raise a complaint', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const Text('Raise a complaint', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink)),
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               children: [
                 for (final t in ComplaintType.values)
-                  ChoiceChip(label: Text(_labels[t]!), selected: _type == t, onSelected: (_) => setState(() => _type = t)),
+                  ChoiceChip(
+                    label: Text(_labels[t]!),
+                    selected: _type == t,
+                    selectedColor: AppColors.navy,
+                    showCheckmark: false,
+                    labelStyle: TextStyle(color: _type == t ? Colors.white : AppColors.ink, fontWeight: FontWeight.w500),
+                    onSelected: (_) => setState(() => _type = t),
+                  ),
               ],
             ),
             const SizedBox(height: 14),

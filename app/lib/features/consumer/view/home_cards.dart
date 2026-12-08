@@ -22,7 +22,7 @@ class TomorrowCard extends StatelessWidget {
     final onTrial = state.profile?.inTrial(state.tomorrow) ?? false;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -30,60 +30,83 @@ class TomorrowCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text('Tomorrow, ${prettyDay(state.tomorrow)}',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink)),
                 ),
-                Chip(
-                  avatar: Icon(locked ? Icons.lock_outline : Icons.edit_calendar_outlined, size: 16),
-                  label: Text(locked ? 'Locked' : 'Open for changes'),
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: locked ? AppColors.redLight : AppColors.greenLight,
-                  side: BorderSide.none,
-                ),
+                _statusPill(locked),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             if (lines.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('No delivery is scheduled for tomorrow (skipped, paused or not a delivery day).',
-                    style: TextStyle(color: AppColors.muted, fontSize: 15)),
-              )
+              const Text('No delivery is scheduled for tomorrow (skipped, paused or not a delivery day).',
+                  style: TextStyle(color: AppColors.muted, fontSize: 16, height: 1.4))
             else ...[
               for (final l in lines)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
-                      Expanded(child: Text('${l.qty} x ${l.name}', style: const TextStyle(fontSize: 16))),
-                      Text(rupees(l.total), style: const TextStyle(fontSize: 16)),
+                      Expanded(child: Text('${l.qty} x ${l.name}', style: const TextStyle(fontSize: 17, color: AppColors.ink))),
+                      Text(rupees(l.total), style: const TextStyle(fontSize: 17, color: AppColors.ink)),
                     ],
                   ),
                 ),
-              const Divider(height: 20),
+              const Divider(height: 24),
               Row(
                 children: [
-                  const Expanded(child: Text('Total', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                  Text(rupees(state.tomorrowTotal), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.green)),
+                  const Expanded(child: Text('Total', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.ink))),
+                  Text(rupees(state.tomorrowTotal), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.rust)),
                 ],
               ),
               if (onTrial)
                 const Padding(
                   padding: EdgeInsets.only(top: 4),
-                  child: Text('Trial price applied', style: TextStyle(color: AppColors.green)),
+                  child: Text('Trial price applied', style: TextStyle(color: AppColors.success, fontSize: 15)),
                 ),
-              const SizedBox(height: 12),
-              Text(cutoffMessage(state.now, state.settings), style: const TextStyle(color: AppColors.muted, fontSize: 14, height: 1.35)),
               const SizedBox(height: 14),
+              _notice(Icons.schedule, cutoffMessage(state.now, state.settings)),
+              const SizedBox(height: 16),
               Row(
                 children: [
-                  Expanded(child: OutlinedButton.icon(onPressed: onSkip, icon: const Icon(Icons.event_busy), label: const Text('Skip tomorrow'))),
+                  Expanded(child: OutlinedButton(onPressed: onSkip, child: const Text('Skip tomorrow'))),
                   const SizedBox(width: 10),
-                  Expanded(child: FilledButton.icon(onPressed: onAddOne, icon: const Icon(Icons.add), label: const Text('Add one more'))),
+                  Expanded(child: FilledButton(onPressed: onAddOne, child: const Text('Add one more'))),
                 ],
               ),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _statusPill(bool locked) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(color: locked ? AppColors.redLight : AppColors.successLight, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(locked ? Icons.lock_outline : Icons.edit_calendar_outlined, size: 16, color: locked ? AppColors.red : AppColors.success),
+          const SizedBox(width: 6),
+          Text(locked ? 'Locked' : 'Open for changes',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: locked ? AppColors.red : AppColors.success)),
+        ],
+      ),
+    );
+  }
+
+  /// A cream rounded notice with a dark icon.
+  Widget _notice(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.goldLight, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.ink, size: 22),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 15, height: 1.4, color: AppColors.ink))),
+        ],
       ),
     );
   }
@@ -97,10 +120,31 @@ class BottlesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: ListTile(
-        leading: const CircleAvatar(backgroundColor: AppColors.greenLight, child: Icon(Icons.recycling, color: AppColors.green)),
-        title: Text(due == 0 ? 'No empty bottles due' : '$due empty glass ${due == 1 ? 'bottle' : 'bottles'} due'),
-        subtitle: Text(due == 0 ? 'Thank you for returning your bottles.' : 'Please hand them to your rider on the next delivery.'),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(color: AppColors.tile, borderRadius: BorderRadius.circular(14)),
+              child: const Icon(Icons.recycling, size: 28, color: AppColors.ink),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(due == 0 ? 'No empty bottles due' : '$due empty glass ${due == 1 ? 'bottle' : 'bottles'} due',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  const SizedBox(height: 2),
+                  Text(due == 0 ? 'Thank you for returning your bottles.' : 'Please hand them to your rider on the next delivery.',
+                      style: const TextStyle(fontSize: 15, height: 1.35, color: AppColors.muted)),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -110,7 +154,7 @@ class BottlesCard extends StatelessWidget {
 String trialOfferText(Offer o) =>
     'New here? Pay just ${rupees(o.trialDayPrice)} a day for your first ${o.trialDays} days.';
 
-/// Cutoff message box used on Plans.
+/// Cutoff message box used on Plans: cream when open, red when locked.
 class CutoffBanner extends StatelessWidget {
   final DateTime now;
   final DairySettings settings;
@@ -121,8 +165,8 @@ class CutoffBanner extends StatelessWidget {
     final locked = tomorrowLocked(now, settings);
     return InfoBanner(
       icon: locked ? Icons.lock_clock : Icons.schedule,
-      color: locked ? AppColors.red : AppColors.green,
-      background: locked ? AppColors.redLight : AppColors.greenLight,
+      color: locked ? AppColors.red : AppColors.ink,
+      background: locked ? AppColors.redLight : AppColors.goldLight,
       text: cutoffMessage(now, settings),
     );
   }

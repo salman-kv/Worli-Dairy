@@ -81,7 +81,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
           onPressed: _busy ? null : _confirm,
           style: FilledButton.styleFrom(
             backgroundColor: RiderColors.done,
-            foregroundColor: Colors.black,
+            foregroundColor: const Color(0xFF1B1400),
             disabledBackgroundColor: RiderColors.disabledFill,
             disabledForegroundColor: RiderColors.disabledText,
           ),

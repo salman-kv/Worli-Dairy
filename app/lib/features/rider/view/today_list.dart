@@ -43,9 +43,9 @@ class TodayList extends StatelessWidget {
             tooltip: state.reordering ? 'Done reordering' : 'Reorder stops',
             isSelected: state.reordering,
             style: IconButton.styleFrom(
-              minimumSize: const Size(56, 56),
-              backgroundColor: state.reordering ? RiderColors.warn : Theme.of(context).colorScheme.surfaceContainerHighest,
-              foregroundColor: state.reordering ? Colors.black : null,
+              minimumSize: const Size(60, 60),
+              backgroundColor: state.reordering ? RiderColors.warn : RiderColors.raised,
+              foregroundColor: state.reordering ? const Color(0xFF1B1400) : null,
             ),
             icon: Icon(state.reordering ? Icons.check : Icons.swap_vert, size: 28),
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
 import '../../../models/money.dart';
@@ -18,7 +19,7 @@ class CustomerDetailPage extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
         create: (c) => CustomerDetailCubit(c.read<AdminRepository>(), row.profile.phone),
         child: Scaffold(
-          appBar: AppBar(title: Text(row.profile.name)),
+          appBar: titleBar(row.profile.name, back: true),
           body: ContentColumn(
             child: BlocBuilder<CustomerDetailCubit, CustomerDetailState>(
               builder: (context, s) {
@@ -42,12 +43,12 @@ class CustomerDetailPage extends StatelessWidget {
                           Text(
                             rupees(profile.balance),
                             style: TextStyle(
-                              fontSize: 34,
-                              fontWeight: FontWeight.w800,
-                              color: (profile.balance < 0 || row.low) ? AppColors.red : AppColors.green,
+                              fontSize: 36,
+                              fontWeight: FontWeight.w600,
+                              color: (profile.balance < 0 || row.low) ? AppColors.red : AppColors.ink,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           FilledButton.icon(
                             style: compactFilled,
                             onPressed: () => _adjust(context),
@@ -57,13 +58,17 @@ class CustomerDetailPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    Text('Ledger', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
+                    const SubHeading('Ledger'),
                     if (s.ledger.isEmpty)
                       const EmptyState(icon: Icons.receipt_long_outlined, text: 'No wallet activity yet.')
                     else
-                      for (final e in s.ledger) _LedgerTile(e),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                          child: Column(children: [for (final e in s.ledger) _LedgerTile(e)]),
+                        ),
+                      ),
                   ],
                 );
               },
@@ -171,7 +176,7 @@ class _LedgerTile extends StatelessWidget {
       subtitle: Text('${e.type.name}  ·  ${prettyTime(e.at)}'),
       trailing: Text(
         '${money ? '+' : ''}${rupees(e.amount)}',
-        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: money ? AppColors.green : AppColors.red),
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: money ? AppColors.success : AppColors.red),
       ),
     );
   }

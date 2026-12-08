@@ -69,12 +69,12 @@ class _UnassignedCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.warning_amber_rounded, color: Color(0xFF8A6100)),
+            const Icon(Icons.warning_amber_rounded, color: warnInk),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 '${customers.length} customers have no rider',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF8A6100)),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: warnInk),
               ),
             ),
           ]),
@@ -96,11 +96,14 @@ class _RiderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final route = s.routeOf(rider.phone);
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: Theme(
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
-          leading: const Icon(Icons.two_wheeler, color: AppColors.green),
-          title: Text(rider.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          leading: const IconBadge(Icons.two_wheeler),
+          title: Text(rider.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           subtitle: Text('${rider.phone}  ·  ${route.length} customers on route'),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           children: [

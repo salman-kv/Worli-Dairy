@@ -8,8 +8,8 @@ import '../../../models/delivery.dart';
 import '../cubit/calendar_cubit.dart';
 import '../cubit/calendar_day.dart';
 import '../cutoff_text.dart';
-import '../text_helpers.dart';
 import 'common.dart';
+import 'orders_day_status.dart';
 
 /// Opens the details of one calendar day: status, items, amount, the reason
 /// when it was not delivered, and "Skip this day" while it can still change.
@@ -50,28 +50,11 @@ class _DaySheetState extends State<_DaySheet> {
     messenger.showSnackBar(SnackBar(content: Text('${prettyDay(widget.day)} is skipped. You can undo this on the Plans tab.')));
   }
 
-  (IconData, Color, Color, String) _status() {
-    final info = widget.info;
-    switch (info.kind) {
-      case DayKind.delivered:
-        final r = info.record;
-        final at = r == null ? null : (r.serverAt ?? r.clientAt);
-        return (Icons.check_circle, AppColors.green, AppColors.greenLight, at == null ? 'Delivered' : 'Delivered at ${timeOnly(at)}');
-      case DayKind.skipped:
-        return (Icons.event_busy, AppColors.muted, Colors.grey.shade200, 'Skipped');
-      case DayKind.notDelivered:
-        return (Icons.cancel_outlined, AppColors.red, AppColors.redLight, 'Not delivered');
-      case DayKind.upcoming:
-        return (Icons.schedule, AppColors.ink, AppColors.goldLight, widget.day == IstTime.todayId(DateTime.now()) ? 'Out for delivery today' : 'Scheduled');
-      case DayKind.none:
-        return (Icons.event_available_outlined, AppColors.muted, Colors.grey.shade100, 'No delivery');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final info = widget.info;
-    final (icon, color, background, title) = _status();
+    final status = dayStatus(info, widget.day, widget.cubit.state) ??
+        const DayStatus('No delivery', Icons.event_available_outlined, AppColors.muted, AppColors.tile);
     final lines = info.lines;
     final bill = lines.fold(0, (sum, OrderLine l) => sum + l.total);
 
@@ -82,17 +65,17 @@ class _DaySheetState extends State<_DaySheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(longDay(widget.day), style: const TextStyle(color: AppColors.muted)),
-            Text(prettyDay(widget.day), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(longDay(widget.day), style: const TextStyle(color: AppColors.muted, fontSize: 15)),
+            Text(prettyDay(widget.day), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.ink)),
             const SizedBox(height: 16),
             Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(14)),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: status.background, borderRadius: BorderRadius.circular(14)),
               child: Row(
                 children: [
-                  Icon(icon, color: color),
+                  Icon(status.icon, color: status.color),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(status.label, style: TextStyle(color: status.color, fontSize: 17, fontWeight: FontWeight.w600))),
                 ],
               ),
             ),
@@ -150,7 +133,7 @@ class _DaySheetState extends State<_DaySheet> {
               child: Text(info.kind == DayKind.delivered ? 'Charged to wallet' : 'Expected amount',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
-            Text(rupees(charged), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.green)),
+            Text(rupees(charged), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.rust)),
           ],
         ),
       ],

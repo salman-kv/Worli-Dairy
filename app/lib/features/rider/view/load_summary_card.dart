@@ -33,7 +33,7 @@ class _LoadSummaryCardState extends State<LoadSummaryCard> {
     final summary = widget.checked ? 'Loaded: $units units, checked' : 'Load: $units units, tap to see list';
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: color, width: 1.5),
       ),
       child: AnimatedSize(
@@ -41,10 +41,10 @@ class _LoadSummaryCardState extends State<LoadSummaryCard> {
         alignment: Alignment.topCenter,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(20),
             onTap: () => setState(() => _open = !_open),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(minHeight: 60),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 child: Row(children: [
@@ -82,15 +82,15 @@ class _LoadSummaryCardState extends State<LoadSummaryCard> {
           widget.checked
               ? OutlinedButton(
                   onPressed: () => _setChecked(false),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(60)),
                   child: const Text('Not checked yet'),
                 )
               : FilledButton.icon(
                   onPressed: () => _setChecked(true),
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
+                    minimumSize: const Size.fromHeight(60),
                     backgroundColor: RiderColors.warn,
-                    foregroundColor: Colors.black,
+                    foregroundColor: const Color(0xFF1B1400),
                   ),
                   icon: const Icon(Icons.check_box, size: 26),
                   label: const Text('Load checked'),

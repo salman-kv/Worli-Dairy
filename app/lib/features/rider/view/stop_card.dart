@@ -45,14 +45,16 @@ class StopCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text('Stop $number', style: RiderText.small.copyWith(color: scheme.primary, fontWeight: FontWeight.w800)),
+            Text('Stop $number', style: RiderText.body.copyWith(color: scheme.primary, fontWeight: FontWeight.w800)),
+            const SizedBox(width: 10),
+            if (!readOnly) missed ? const StatusChip.notDelivered(text: 'Missed') : const StatusChip.pending(),
             const Spacer(),
-            Text(rupees(stop.total), style: RiderText.tiny.copyWith(color: scheme.onSurfaceVariant)),
+            Text(rupees(stop.total), style: RiderText.body.copyWith(color: RiderColors.calm)),
           ]),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -91,6 +93,7 @@ class StopCard extends StatelessWidget {
 
   Widget _arrows() => Column(children: [
         IconButton.filledTonal(
+          style: IconButton.styleFrom(backgroundColor: RiderColors.raised, foregroundColor: Colors.white),
           onPressed: onMoveUp,
           iconSize: 30,
           constraints: const BoxConstraints.tightFor(width: 56, height: 56),
@@ -98,6 +101,7 @@ class StopCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         IconButton.filledTonal(
+          style: IconButton.styleFrom(backgroundColor: RiderColors.raised, foregroundColor: Colors.white),
           onPressed: onMoveDown,
           iconSize: 30,
           constraints: const BoxConstraints.tightFor(width: 56, height: 56),
@@ -115,8 +119,8 @@ class _ItemChip extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(10),
+          color: RiderColors.raised,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Text(text, style: RiderText.body),
       );

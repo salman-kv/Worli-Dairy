@@ -14,8 +14,13 @@ class EmptyMessage extends StatelessWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 64, color: RiderColors.warn),
-            const SizedBox(height: 12),
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, shape: BoxShape.circle),
+              child: Icon(icon, size: 56, color: RiderColors.warn),
+            ),
+            const SizedBox(height: 18),
             Text(text, textAlign: TextAlign.center, style: RiderText.title),
             if (subtitle != null) ...[
               const SizedBox(height: 8),

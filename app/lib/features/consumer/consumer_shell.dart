@@ -12,8 +12,8 @@ import 'cubit/profile_cubit.dart';
 import 'cubit/wallet_cubit.dart';
 import 'view/calendar_page.dart';
 import 'view/home_page.dart';
-import 'view/plans_page.dart';
 import 'view/profile_page.dart';
+import 'view/shop_page.dart';
 import 'view/wallet_page.dart';
 
 /// The consumer app: five tabs, each with its own Cubit watching live data.
@@ -54,9 +54,9 @@ class _ConsumerShellState extends State<ConsumerShell> {
           index: _tab,
           children: [
             HomePage(onOpenWallet: () => setState(() => _tab = 2)),
-            const PlansPage(),
-            const WalletPage(),
             const CalendarPage(),
+            const WalletPage(),
+            const ShopPage(),
             const ProfilePage(),
           ],
         ),
@@ -64,11 +64,11 @@ class _ConsumerShellState extends State<ConsumerShell> {
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.water_drop_outlined), selectedIcon: Icon(Icons.water_drop), label: 'Plans'),
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+            NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Orders'),
             NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Wallet'),
-            NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Calendar'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+            NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), selectedIcon: Icon(Icons.shopping_bag), label: 'Shop'),
+            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Account'),
           ],
         ),
       ),

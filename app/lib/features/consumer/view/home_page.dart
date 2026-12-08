@@ -13,6 +13,7 @@ import 'common.dart';
 import 'complaint_sheet.dart';
 import 'create_subscription_page.dart';
 import 'home_cards.dart';
+import 'home_header.dart';
 import 'home_wallet_card.dart';
 import 'offer_cards.dart';
 import 'recharge_sheet.dart';
@@ -29,14 +30,16 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Worli Dairy')),
-      body: BlocBuilder<HomeCubit, HomeState>(
-        builder: (context, state) {
-          if (state.loading || state.error != null || state.profile == null) {
-            return LoadingOrError(loading: state.loading, error: state.error);
-          }
-          return _content(context, state);
-        },
+      body: SafeArea(
+        bottom: false,
+        child: BlocBuilder<HomeCubit, HomeState>(
+          builder: (context, state) {
+            if (state.loading || state.error != null || state.profile == null) {
+              return LoadingOrError(loading: state.loading, error: state.error);
+            }
+            return _content(context, state);
+          },
+        ),
       ),
     );
   }
@@ -50,12 +53,15 @@ class HomePage extends StatelessWidget {
     final today = state.todayStatus;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
       children: [
-        Text('${_greeting(state.now)}, ${state.profile!.name}',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        HomeHeader(greeting: _greeting(state.now), name: state.profile!.name),
         const SizedBox(height: 16),
         HomeWalletCard(state: state, onRecharge: () => _recharge(context)),
+        if (state.lowBalance || (state.profile?.balance ?? 0) < 0) ...[
+          const SizedBox(height: 16),
+          LowBalanceBanner(daysCovered: state.daysCovered, onRecharge: () => _recharge(context)),
+        ],
         const SizedBox(height: 16),
         if (!hasPlan)
           _welcome(context, trial)
@@ -73,8 +79,20 @@ class HomePage extends StatelessWidget {
           BottlesCard(due: state.profile!.bottlesDue),
         ],
         if (offers.isNotEmpty) ...[
-          const SectionTitle('Offers for you'),
-          OffersStrip(offers: offers, onTap: (o) => _openOffer(context, o)),
+          const SizedBox(height: 16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Offers for you', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  const SizedBox(height: 14),
+                  OffersStrip(offers: offers, onTap: (o) => _openOffer(context, o)),
+                ],
+              ),
+            ),
+          ),
         ],
       ],
     );
@@ -84,7 +102,7 @@ class HomePage extends StatelessWidget {
   Widget _welcome(BuildContext context, Offer? trial) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           children: [
             EmptyState(

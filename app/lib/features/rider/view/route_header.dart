@@ -18,7 +18,16 @@ class RouteHeader extends StatelessWidget {
       child: Column(children: [
         SegmentedButton<bool>(
           showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: RiderText.body),
+          style: SegmentedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            textStyle: RiderText.body,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            foregroundColor: Colors.white,
+            selectedBackgroundColor: RiderColors.warn,
+            selectedForegroundColor: const Color(0xFF1B1400),
+            side: const BorderSide(color: RiderColors.disabledFill),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
           segments: const [
             ButtonSegment(value: false, label: Text('Today')),
             ButtonSegment(value: true, label: Text('Tomorrow')),
@@ -43,7 +52,7 @@ class RouteHeader extends StatelessWidget {
       );
 
   Widget _today(BuildContext context) {
-    final red = Theme.of(context).colorScheme.error;
+    const red = RiderColors.bad;
     final missed = state.notDeliveredCount;
     final Color clockColor = !state.windowOpen ? RiderColors.calm : (state.urgent ? red : RiderColors.warn);
     return Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -73,7 +82,7 @@ class OfflineBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: RiderColors.warn.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(children: [
           const Icon(Icons.cloud_off, size: 18, color: RiderColors.warn),

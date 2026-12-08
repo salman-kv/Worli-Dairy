@@ -27,7 +27,7 @@ class _DoneSectionState extends State<DoneSection> {
     return Card(
       child: Column(children: [
         InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           onTap: () => setState(() => _open = !_open),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 60),
@@ -66,7 +66,7 @@ class _DoneTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final record = stop.record!;
     final delivered = record.status == DeliveryStatus.delivered;
-    final color = delivered ? RiderColors.done : Theme.of(context).colorScheme.error;
+    final color = delivered ? RiderColors.done : RiderColors.bad;
     final time = record.clientAt == null ? '' : prettyTime(record.clientAt!).split(', ').last;
     final note = [
       if (!delivered) record.reason,
@@ -76,10 +76,8 @@ class _DoneTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: const BoxConstraints(minHeight: 56),
         child: Row(children: [
-          Icon(delivered ? Icons.check_circle : Icons.cancel, color: color, size: 26),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(stop.customerName, style: RiderText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -88,14 +86,20 @@ class _DoneTile extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: 8),
-          Text(time, style: RiderText.tiny),
-          const SizedBox(width: 8),
-          Icon(
-            unsynced ? Icons.cloud_upload : Icons.done_all,
-            size: 22,
-            color: unsynced ? RiderColors.warn : RiderColors.done,
-            semanticLabel: unsynced ? 'Waiting to sync' : 'Synced',
-          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            delivered ? const StatusChip.delivered() : const StatusChip.notDelivered(),
+            const SizedBox(height: 4),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(time, style: RiderText.tiny.copyWith(color: RiderColors.calm)),
+              const SizedBox(width: 6),
+              Icon(
+                unsynced ? Icons.cloud_upload : Icons.done_all,
+                size: 20,
+                color: unsynced ? RiderColors.warn : RiderColors.done,
+                semanticLabel: unsynced ? 'Waiting to sync' : 'Synced',
+              ),
+            ]),
+          ]),
         ]),
       ),
     );

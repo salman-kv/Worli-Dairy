@@ -1,118 +1,89 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/format.dart';
+import '../../../core/brand.dart';
 import '../../../core/theme.dart';
-import '../../../models/delivery.dart';
 import '../../auth/bloc/auth_bloc.dart';
 import '../cubit/profile_cubit.dart';
-import 'common.dart';
+import 'account_edit_dialog.dart';
+import 'account_help_sheet.dart';
+import 'account_instructions_sheet.dart';
 import 'complaint_sheet.dart';
+import 'plans_page.dart';
 import 'profile_stats.dart';
 
-/// Profile tab: details, delivery instructions, complaints, logout.
-class ProfilePage extends StatefulWidget {
+/// Account tab: who you are, plans and deliveries, support, your numbers and sign out.
+class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
-
-  @override
-  State<ProfilePage> createState() => _ProfilePageState();
-}
-
-class _ProfilePageState extends State<ProfilePage> {
-  static const _presets = ['Ring the bell', 'Leave at the door', 'Hang the bag on the gate'];
-
-  late final TextEditingController _instructions =
-      TextEditingController(text: context.read<ProfileCubit>().state.profile.instructions);
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _instructions.dispose();
-    super.dispose();
-  }
-
-  /// Tapping a preset chip writes it into the text box (or removes it again).
-  void _togglePreset(String preset) {
-    final text = _instructions.text;
-    setState(() {
-      _instructions.text = text.contains(preset)
-          ? text.replaceAll(preset, '').replaceAll(RegExp(r'\s{2,}'), ' ').trim()
-          : (text.trim().isEmpty ? preset : '${text.trim()}. $preset');
-    });
-  }
-
-  Future<void> _save() async {
-    setState(() => _saving = true);
-    final error = await context.read<ProfileCubit>().saveInstructions(_instructions.text.trim());
-    if (!mounted) return;
-    setState(() => _saving = false);
-    showMsg(context, error ?? 'Delivery instructions saved. Your rider will see them.');
-  }
-
-  Future<void> _editDetails(ProfileState state) async {
-    final name = TextEditingController(text: state.profile.name);
-    final address = TextEditingController(text: state.profile.address);
-    final cubit = context.read<ProfileCubit>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Your details'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-            const SizedBox(height: 12),
-            TextField(controller: address, maxLines: 3, decoration: const InputDecoration(labelText: 'Delivery address')),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    final newName = name.text.trim();
-    final newAddress = address.text.trim();
-    name.dispose();
-    address.dispose();
-    if (ok != true || newName.isEmpty) return;
-    final error = await cubit.saveDetails(name: newName, address: newAddress);
-    if (mounted) showMsg(context, error ?? 'Details saved.');
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: titleBar('Account'),
       body: BlocBuilder<ProfileCubit, ProfileState>(
-        builder: (context, state) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        builder: (context, state) {
+          final cubit = context.read<ProfileCubit>();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: [
+              _details(context, cubit, state),
+              const SizedBox(height: 14),
+              _plansCard(context, cubit, state),
+              const SizedBox(height: 14),
+              _supportCard(context, cubit, state),
+              const SizedBox(height: 14),
+              ProfileStats(state: state),
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: OutlinedButton.icon(
+                    onPressed: () => context.read<AuthBloc>().add(LogoutPressed()),
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Sign out'),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Center(child: _VersionPill()),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Navy avatar with the first letter, name, phone and an Edit button.
+  Widget _details(BuildContext context, ProfileCubit cubit, ProfileState state) {
+    final p = state.profile;
+    final initial = p.name.trim().isEmpty ? '?' : p.name.trim().substring(0, 1).toUpperCase();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
           children: [
-            _details(state),
-            const SizedBox(height: 16),
-            ProfileStats(state: state),
-            const SectionTitle('Delivery instructions'),
-            _instructionsBox(),
-            SectionTitle('Complaints', trailing: TextButton.icon(
-              onPressed: () => showComplaintSheet(context, context.read<ProfileCubit>()),
-              icon: const Icon(Icons.report_problem_outlined),
-              label: const Text('Raise'),
-            )),
-            if (state.complaints.isEmpty)
-              const EmptyHint(icon: Icons.sentiment_satisfied_alt, text: 'No complaints. If something is wrong with a delivery, tap Raise and tell us.')
-            else
-              for (final c in state.complaints) _complaintTile(c),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: () => context.read<AuthBloc>().add(LogoutPressed()),
-              icon: const Icon(Icons.logout),
-              label: const Text('Log out'),
+            Container(
+              width: 62,
+              height: 62,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [AppColors.navy, AppColors.navyDeep], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+              child: Text(initial, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: Colors.white)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  Text('+91 ${p.phone}', style: const TextStyle(fontSize: 16, color: AppColors.muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: () => showEditDetails(context, cubit, p),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(72, 46), padding: const EdgeInsets.symmetric(horizontal: 18)),
+              child: const Text('Edit'),
             ),
           ],
         ),
@@ -120,64 +91,65 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _details(ProfileState state) {
+  Widget _plansCard(BuildContext context, ProfileCubit cubit, ProfileState state) {
     final p = state.profile;
-    return Card(
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: const CircleAvatar(radius: 26, backgroundColor: AppColors.greenLight, child: Icon(Icons.person, color: AppColors.green)),
-        title: Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        subtitle: Text('+91 ${p.phone}\n${p.address.isEmpty ? 'Add your delivery address' : p.address}'),
-        isThreeLine: true,
-        trailing: IconButton(onPressed: () => _editDetails(state), icon: const Icon(Icons.edit_outlined)),
-      ),
-    );
-  }
-
-  Widget _instructionsBox() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final p in _presets)
-              FilterChip(label: Text(p), selected: _instructions.text.contains(p), onSelected: (_) => _togglePreset(p)),
-          ],
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: _instructions,
-          maxLines: 3,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'Anything else the rider should know?'),
-        ),
-        const SizedBox(height: 10),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving...' : 'Save instructions')),
-      ],
-    );
-  }
-
-  Widget _complaintTile(Complaint c) {
-    const names = {ComplaintType.spoilt: 'Spoilt milk', ComplaintType.leaked: 'Leaked bottle', ComplaintType.missed: 'Missed delivery'};
-    final status = c.resolved ? 'Resolved' : 'Open';
-    final refund = c.refund > 0 ? '${rupees(c.refund)} refunded to your wallet. ' : '';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Card(
-        child: ListTile(
-          leading: c.photo == null || c.photo!.isEmpty
-              ? const CircleAvatar(child: Icon(Icons.report_problem_outlined))
-              : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(base64Decode(c.photo!), width: 48, height: 48, fit: BoxFit.cover)),
-          title: Text('${names[c.type]}  |  ${prettyDay(c.day)}'),
-          subtitle: refund.isEmpty && c.note.isEmpty ? null : Text('$refund${c.note}', maxLines: 2, overflow: TextOverflow.ellipsis),
-          trailing: Chip(
-            label: Text(status),
-            visualDensity: VisualDensity.compact,
-            backgroundColor: c.resolved ? AppColors.greenLight : AppColors.goldLight,
+    return SectionCard(
+      title: 'Plans and deliveries',
+      child: TileGroup(
+        children: [
+          NavTile(icon: Icons.repeat, title: 'My plans', subtitle: 'Edit, pause or cancel', onTap: () => PlansPage.open(context)),
+          NavTile(
+            icon: Icons.location_on_outlined,
+            title: 'Delivery address',
+            subtitle: p.address.isEmpty ? 'Add your delivery address' : p.address,
+            onTap: () => showEditDetails(context, cubit, p),
           ),
-        ),
+          NavTile(icon: Icons.inventory_2_outlined, title: 'Bottle returns', trailingText: '${p.bottlesDue} due'),
+          NavTile(
+            icon: Icons.local_shipping_outlined,
+            title: 'Delivery preferences',
+            subtitle: 'Instructions for your rider',
+            onTap: () => showInstructionsSheet(context, cubit),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _supportCard(BuildContext context, ProfileCubit cubit, ProfileState state) {
+    final open = state.complaints.where((c) => !c.resolved).length;
+    return SectionCard(
+      title: 'Support',
+      child: TileGroup(
+        children: [
+          NavTile(
+            icon: Icons.report_problem_outlined,
+            title: 'Raise a complaint',
+            subtitle: 'Spoilt, leaked or missed delivery',
+            onTap: () => showComplaintSheet(context, cubit),
+          ),
+          NavTile(
+            icon: Icons.headset_mic_outlined,
+            title: 'Help requests',
+            trailingText: open > 0 ? '$open open' : null,
+            onTap: () => showHelpRequests(context, cubit),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small rounded pill with the app name and version.
+class _VersionPill extends StatelessWidget {
+  const _VersionPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.line)),
+      child: const Text('Worli Dairy 1.0.0', style: TextStyle(fontSize: 15, color: AppColors.muted)),
     );
   }
 }

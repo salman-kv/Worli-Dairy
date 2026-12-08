@@ -5,7 +5,7 @@ import '../../../core/streak_rules.dart';
 import '../../../core/theme.dart';
 import '../cubit/home_cubit.dart';
 
-/// Delivery streak with progress to the next milestone. Reached milestones
+/// White streak card with progress to the next milestone. Reached milestones
 /// look earned (gold with a check); the rest are greyed. Claim buttons stay.
 class StreakCard extends StatelessWidget {
   final HomeState state;
@@ -17,19 +17,18 @@ class StreakCard extends StatelessWidget {
     final streak = state.streak;
     final next = StreakRules.next(streak);
     return Card(
-      color: AppColors.goldLight,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Icon(Icons.local_fire_department, color: AppColors.gold, size: 34),
-                const SizedBox(width: 8),
-                Text('$streak', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
-                const SizedBox(width: 8),
-                const Expanded(child: Text('delivery streak', style: TextStyle(fontSize: 16))),
+                Container(width: 52, height: 52, decoration: BoxDecoration(color: AppColors.goldLight, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.local_fire_department, color: AppColors.gold, size: 30)),
+                const SizedBox(width: 12),
+                Text('$streak', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('delivery streak', style: TextStyle(fontSize: 18, color: AppColors.muted))),
               ],
             ),
             const SizedBox(height: 12),
@@ -39,15 +38,15 @@ class StreakCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: (streak / next).clamp(0, 1).toDouble(),
                   minHeight: 10,
-                  backgroundColor: Colors.white,
-                  color: AppColors.gold,
+                  backgroundColor: AppColors.tile,
+                  color: AppColors.navy,
                 ),
               ),
               const SizedBox(height: 8),
               Text('${next - streak} more ${next - streak == 1 ? 'delivery' : 'deliveries'} to the $next-day reward '
-                  '(${rupees(StreakRules.milestones[next]!)})'),
+                  '(${rupees(StreakRules.milestones[next]!)})', style: const TextStyle(fontSize: 16, color: AppColors.ink)),
             ] else
-              const Text('You have reached every milestone. Wonderful!'),
+              const Text('You have reached every milestone. Wonderful!', style: TextStyle(fontSize: 16, color: AppColors.ink)),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -65,7 +64,7 @@ class StreakCard extends StatelessWidget {
               ),
             const SizedBox(height: 12),
             const Text('A vacation pause keeps your streak safe. Only a failed payment resets it.',
-                style: TextStyle(color: AppColors.muted, fontSize: 13)),
+                style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.35)),
           ],
         ),
       ),
@@ -78,7 +77,7 @@ class StreakCard extends StatelessWidget {
       avatar: Icon(reached ? Icons.check_circle : Icons.lock_outline, size: 18, color: reached ? AppColors.ink : AppColors.muted),
       label: Text('$days days'),
       labelStyle: TextStyle(fontWeight: FontWeight.w700, color: reached ? AppColors.ink : AppColors.muted),
-      backgroundColor: reached ? AppColors.gold : Colors.grey.shade200,
+      backgroundColor: reached ? AppColors.gold : AppColors.tile,
       side: BorderSide.none,
       visualDensity: VisualDensity.compact,
     );

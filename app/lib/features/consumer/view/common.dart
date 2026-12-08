@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/brand.dart';
 import '../../../core/theme.dart';
 
 /// Small building blocks shared by the consumer screens.
@@ -40,8 +41,8 @@ class InfoBanner extends StatelessWidget {
     super.key,
     required this.icon,
     required this.text,
-    this.color = AppColors.green,
-    this.background = AppColors.greenLight,
+    this.color = AppColors.navy,
+    this.background = AppColors.navyLight,
     this.actionLabel,
     this.onAction,
   });
@@ -114,25 +115,10 @@ class EmptyState extends StatelessWidget {
 
   const EmptyState({super.key, required this.icon, required this.title, required this.text, this.buttonLabel, this.onPressed});
 
+  // The icon is kept so old call sites still compile; the resting cow is the picture now.
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-      child: Column(
-        children: [
-          CircleAvatar(radius: 36, backgroundColor: AppColors.greenLight, child: Icon(icon, size: 36, color: AppColors.green)),
-          const SizedBox(height: 16),
-          Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 15, height: 1.4)),
-          if (buttonLabel != null) ...[
-            const SizedBox(height: 20),
-            FilledButton(onPressed: onPressed, child: Text(buttonLabel!)),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      CowEmpty(title: title, text: text, buttonLabel: buttonLabel, onPressed: onPressed);
 }
 
 /// A section heading above a group of cards.
@@ -183,10 +169,10 @@ class EmptyHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.greenLight.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: AppColors.navyLight.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.green),
+          Icon(icon, color: AppColors.navy),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 15, height: 1.35))),
         ],

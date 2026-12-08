@@ -1,11 +1,11 @@
-{
-    "name": "worli_dairy",
-    "short_name": "worli_dairy",
+﻿{
+    "name": "Worli Dairy",
+    "short_name": "Worli Dairy",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#111B50",
+    "theme_color": "#111B50",
+    "description": "Fresh A2 milk delivered every morning. Worli Dairy.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
@@ -33,3 +33,4 @@
         }
     ]
 }
+

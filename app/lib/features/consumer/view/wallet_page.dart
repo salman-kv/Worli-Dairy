@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/theme.dart';
+import '../cubit/sub_filters.dart';
 import '../cubit/wallet_cubit.dart';
-import '../text_helpers.dart';
 import 'common.dart';
-import 'recharge_sheet.dart';
-import 'statement_tile.dart';
+import 'plans_page.dart';
+import 'wallet_activity.dart';
+import 'wallet_balance_card.dart';
+import 'wallet_recharge_form.dart';
 
-/// Wallet tab: balance, recharge, and the statement (all activity or by month).
+/// Wallet tab: balance, my plans, add money (inline, mock Razorpay checkout),
+/// AutoPay note and the recent activity statement.
 class WalletPage extends StatefulWidget {
   const WalletPage({super.key});
 
@@ -37,7 +40,7 @@ class _WalletPageState extends State<WalletPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Wallet')),
+      appBar: titleBar('Wallet'),
       body: BlocConsumer<WalletCubit, WalletState>(
         listenWhen: (before, after) => before.rechargeCount != after.rechargeCount,
         listener: (context, state) => _scrollToTop(),
@@ -50,73 +53,96 @@ class _WalletPageState extends State<WalletPage> {
   }
 
   Widget _content(BuildContext context, WalletState state) {
-    final cubit = context.read<WalletCubit>();
+    final plans = liveSubs(state.subs, state.today).length;
     return ListView(
       controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
       children: [
-        _balanceCard(context, state),
+        WalletBalanceCard(balance: state.balance, daysCovered: state.daysCovered),
         if (state.lowBalance) ...[
           const SizedBox(height: 16),
           LowBalanceBanner(daysCovered: state.daysCovered),
         ],
         if (state.totalSaved > 0) ...[
-          const SizedBox(height: 12),
-          _savedChip(state.totalSaved),
+          const SizedBox(height: 16),
+          _savedBox(state.totalSaved),
         ],
-        const SizedBox(height: 20),
-        SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, icon: Icon(Icons.list_alt), label: Text('All activity')),
-            ButtonSegment(value: true, icon: Icon(Icons.calendar_month), label: Text('Monthly statement')),
-          ],
-          selected: {state.monthly},
-          onSelectionChanged: (s) => cubit.showMonthly(s.first),
-        ),
-        if (state.monthly) _monthHeader(context, state),
-        const SizedBox(height: 8),
-        if (state.visible.isEmpty)
-          EmptyState(
-            icon: Icons.receipt_long_outlined,
-            title: state.monthly ? 'Nothing this month' : 'No activity yet',
-            text: state.monthly
-                ? 'Recharges, deliveries, offers and rewards for this month will show up here.'
-                : 'Add money to your wallet. Recharges, deliveries, offers and rewards will all show up here.',
-            buttonLabel: state.monthly ? null : 'Recharge wallet',
-            onPressed: () => showRechargeSheet(context),
-          )
-        else
-          for (final g in state.groups) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 12, bottom: 8, left: 4),
-              child: Text(dayHeader(g.day, state.today), style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700)),
-            ),
-            for (final e in g.entries) StatementTile(entry: e, items: state.itemsFor(e)),
-          ],
+        const SizedBox(height: 16),
+        _plansRow(context, plans),
+        const SizedBox(height: 16),
+        _addMoney(context),
+        const SizedBox(height: 16),
+        _autoPay(),
+        const SizedBox(height: 16),
+        WalletActivityCard(state: state),
       ],
     );
   }
 
-  Widget _balanceCard(BuildContext context, WalletState state) {
+  /// "My plans   N active": opens the plans screen.
+  Widget _plansRow(BuildContext context, int active) {
     return Card(
-      color: AppColors.green,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => PlansPage.open(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+          child: Row(
+            children: [
+              const Icon(Icons.repeat, size: 28, color: AppColors.ink),
+              const SizedBox(width: 18),
+              const Expanded(child: Text('My plans', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: AppColors.ink))),
+              Text('$active active', style: const TextStyle(fontSize: 16, color: AppColors.muted)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _addMoney(BuildContext context) {
+    return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(22),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Wallet balance', style: TextStyle(color: Colors.white70, fontSize: 15)),
-            const SizedBox(height: 4),
-            Text(rupees(state.balance), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800)),
-            if (state.daysCovered > 0)
-              Text('Covers about ${state.daysCovered} ${state.daysCovered == 1 ? 'day' : 'days'} of milk',
-                  style: const TextStyle(color: Colors.white70, fontSize: 14)),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => showRechargeSheet(context),
-              style: FilledButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.ink),
-              icon: const Icon(Icons.add),
-              label: const Text('Recharge'),
+            const Text('Add money', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: AppColors.ink)),
+            const SizedBox(height: 8),
+            const Text('Each delivery is paid from your wallet when it is delivered.',
+                style: TextStyle(fontSize: 17, height: 1.4, color: AppColors.muted)),
+            const SizedBox(height: 18),
+            RechargeForm(onPaid: (amount, bonus) => showMsg(context, rechargeSuccessText(amount, bonus))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _autoPay() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(color: AppColors.tile, borderRadius: BorderRadius.circular(14)),
+              child: const Icon(Icons.bolt, size: 28, color: AppColors.ink),
+            ),
+            const SizedBox(width: 16),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('AutoPay', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  SizedBox(height: 4),
+                  Text('Coming soon. Top up automatically when your balance runs low.',
+                      style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.muted)),
+                ],
+              ),
             ),
           ],
         ),
@@ -125,62 +151,20 @@ class _WalletPageState extends State<WalletPage> {
   }
 
   /// "You saved Rs X with offers and rewards so far."
-  Widget _savedChip(int saved) {
+  Widget _savedBox(int saved) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(color: AppColors.goldLight, borderRadius: BorderRadius.circular(24)),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AppColors.goldLight, borderRadius: BorderRadius.circular(16)),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.savings_outlined, color: AppColors.gold, size: 20),
-          const SizedBox(width: 8),
-          Flexible(
+          const Icon(Icons.savings_outlined, color: AppColors.ink, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
             child: Text('You saved ${rupees(saved)} with offers and rewards so far',
-                style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink)),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink)),
           ),
         ],
       ),
     );
   }
-
-  /// Month picker with totals in and out.
-  Widget _monthHeader(BuildContext context, WalletState state) {
-    final cubit = context.read<WalletCubit>();
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              IconButton(onPressed: () => cubit.shiftMonth(-1), icon: const Icon(Icons.chevron_left)),
-              Expanded(
-                child: Text(DateFormat('MMMM yyyy').format(state.month),
-                    textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-              ),
-              IconButton(onPressed: () => cubit.shiftMonth(1), icon: const Icon(Icons.chevron_right)),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(child: _total('Money in', state.totalIn, AppColors.green, AppColors.greenLight)),
-              const SizedBox(width: 12),
-              Expanded(child: _total('Money out', state.totalOut, AppColors.red, AppColors.redLight)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _total(String label, int amount, Color color, Color background) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(14)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: const TextStyle(color: AppColors.muted)),
-            Text(rupees(amount), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: color)),
-          ],
-        ),
-      );
 }

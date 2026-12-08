@@ -20,21 +20,21 @@ class TodayCard extends StatelessWidget {
     final (icon, color, background, title) = _style();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Today', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const Text('Today', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink)),
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(14)),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(16)),
               child: Row(
                 children: [
                   Icon(icon, color: color, size: 26),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(title, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w700, height: 1.3)),
+                    child: Text(title, style: TextStyle(color: color, fontSize: 17, fontWeight: FontWeight.w600, height: 1.3)),
                   ),
                 ],
               ),
@@ -58,7 +58,7 @@ class TodayCard extends StatelessWidget {
     switch (info.kind) {
       case TodayKind.delivered:
         final at = info.deliveredAt;
-        return (Icons.check_circle, AppColors.green, AppColors.greenLight, at == null ? 'Delivered' : 'Delivered at ${timeOnly(at)}');
+        return (Icons.check_circle, AppColors.success, AppColors.successLight, at == null ? 'Delivered' : 'Delivered at ${timeOnly(at)}');
       case TodayKind.notDelivered:
         final why = info.reason.isEmpty ? '' : ': ${info.reason}';
         return (Icons.cancel_outlined, AppColors.red, AppColors.redLight, 'Not delivered$why');
@@ -66,7 +66,7 @@ class TodayCard extends StatelessWidget {
         final before = clock(settings.lockoutHour, settings.lockoutMinute);
         return (Icons.local_shipping_outlined, AppColors.ink, AppColors.goldLight, 'On its way, expected before $before');
       case TodayKind.none:
-        return (Icons.event_available_outlined, AppColors.muted, Colors.grey.shade100, 'No delivery today');
+        return (Icons.event_available_outlined, AppColors.muted, AppColors.tile, 'No delivery today');
     }
   }
 
@@ -80,8 +80,8 @@ class TodayCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(
             children: [
-              Expanded(child: Text('${l.qty} x ${l.name}', style: const TextStyle(fontSize: 16))),
-              if (charged) Text(rupees(l.total), style: const TextStyle(fontSize: 16)),
+              Expanded(child: Text('${l.qty} x ${l.name}', style: const TextStyle(fontSize: 17, color: AppColors.ink))),
+              if (charged) Text(rupees(l.total), style: const TextStyle(fontSize: 17, color: AppColors.ink)),
             ],
           ),
         ),
@@ -90,9 +90,9 @@ class TodayCard extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(info.kind == TodayKind.delivered ? 'Charged' : 'Total', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              child: Text(info.kind == TodayKind.delivered ? 'Charged' : 'Total', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.ink)),
             ),
-            Text(rupees(info.total), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.green)),
+            Text(rupees(info.total), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.rust)),
           ],
         ),
       ] else

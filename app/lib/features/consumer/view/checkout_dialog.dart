@@ -68,8 +68,8 @@ class _CheckoutDialogState extends State<CheckoutDialog> {
       child: AlertDialog(
         title: Row(
           children: [
-            const Expanded(child: Text('Razorpay Checkout')),
-            Chip(label: const Text('TEST MODE'), visualDensity: VisualDensity.compact, backgroundColor: AppColors.goldLight),
+            const Expanded(child: Text('Razorpay Checkout', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+            Chip(label: const Text('TEST MODE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)), visualDensity: VisualDensity.compact, backgroundColor: AppColors.goldLight, side: BorderSide.none),
           ],
         ),
         content: SingleChildScrollView(
@@ -77,8 +77,8 @@ class _CheckoutDialogState extends State<CheckoutDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Worli Dairy wallet', style: const TextStyle(color: AppColors.muted)),
-              Text(rupees(widget.amount), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+              const Text('Worli Dairy wallet', style: TextStyle(color: AppColors.muted, fontSize: 16)),
+              Text(rupees(widget.amount), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600, color: AppColors.ink)),
               const SizedBox(height: 16),
               if (widget.isUpi)
                 TextField(controller: _upi, enabled: !_busy, decoration: const InputDecoration(labelText: 'UPI id'))
@@ -103,7 +103,7 @@ class _CheckoutDialogState extends State<CheckoutDialog> {
                 widget.isUpi
                     ? 'Test UPI id: success@razorpay. No real money is used.'
                     : 'Test card 4111 1111 1111 1111 works. A card ending 0000 is declined.',
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: const TextStyle(color: AppColors.muted, fontSize: 14, height: 1.35),
               ),
               if (_error != null)
                 Padding(
@@ -117,7 +117,7 @@ class _CheckoutDialogState extends State<CheckoutDialog> {
           TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Cancel')),
           FilledButton(
             onPressed: _busy ? null : _pay,
-            style: FilledButton.styleFrom(minimumSize: const Size(120, 44)),
+            style: FilledButton.styleFrom(minimumSize: const Size(130, 50)),
             child: _busy
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text('Pay ${rupees(widget.amount)}'),
