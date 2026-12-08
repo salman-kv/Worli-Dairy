@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../cubit/sub_filters.dart';
 import '../cubit/wallet_cubit.dart';
@@ -47,10 +48,11 @@ class _WalletPageState extends State<WalletPage> {
       body: BlocConsumer<WalletCubit, WalletState>(
         listenWhen: (before, after) => before.rechargeCount != after.rechargeCount,
         listener: (context, state) => _scrollToTop(),
-        builder: (context, state) {
-          if (state.loading || state.error != null) return SkeletonOrError(loading: state.loading, error: state.error);
-          return _content(context, state);
-        },
+        builder: (context, state) => LoadSwitcher(
+          loading: state.loading,
+          skeleton: const WalletSkeleton(),
+          builder: (context) => state.error != null ? LoadingOrError(loading: false, error: state.error) : _content(context, state),
+        ),
       ),
     );
   }

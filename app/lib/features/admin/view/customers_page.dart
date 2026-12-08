@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/admin_repository.dart';
 import '../../../repositories/catalog_repository.dart';
@@ -48,24 +49,28 @@ class _CustomerList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CustomersCubit, CustomersState>(
-      builder: (context, s) {
-        if (s.loading) return const LoadingView();
-        if (s.error != null) return ErrorView(s.error!);
-        final rows = s.visible;
-        if (rows.isEmpty) {
-          return EmptyState(
-            icon: Icons.people_outline,
-            text: s.query.isEmpty ? 'No customers yet.' : 'No customer matches "${s.query}".',
-            hint: s.query.isEmpty ? null : 'Try a different name or phone number.',
-          );
-        }
-        return ListView.separated(
-          padding: const EdgeInsets.only(bottom: 16),
-          itemCount: rows.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, i) => Staggered(index: i, child: PressScale(child: _CustomerTile(rows[i]))),
-        );
-      },
+      builder: (context, s) => LoadSwitcher(
+        loading: s.loading,
+        skeleton: const LoadingView(layout: AdminLayout.rows),
+        builder: (context) => s.error != null ? ErrorView(s.error!) : _list(s),
+      ),
+    );
+  }
+
+  Widget _list(CustomersState s) {
+    final rows = s.visible;
+    if (rows.isEmpty) {
+      return EmptyState(
+        icon: Icons.people_outline,
+        text: s.query.isEmpty ? 'No customers yet.' : 'No customer matches "${s.query}".',
+        hint: s.query.isEmpty ? null : 'Try a different name or phone number.',
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.only(bottom: 16),
+      itemCount: rows.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, i) => Staggered(index: i, child: PressScale(child: _CustomerTile(rows[i]))),
     );
   }
 }

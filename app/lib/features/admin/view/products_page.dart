@@ -128,26 +128,40 @@ class _ProductDialogState extends State<_ProductDialog> {
   late final _price = TextEditingController(text: widget.existing?.price.toString() ?? '');
   late String _category = _categories.contains(widget.existing?.category) ? widget.existing!.category : 'milk';
   late bool _active = widget.existing?.active ?? true;
+  late final _description = TextEditingController(text: widget.existing?.description ?? '');
+  late final _tags = TextEditingController(text: widget.existing?.tags.join(', ') ?? '');
+  late final _nutrition = TextEditingController(text: widget.existing?.nutrition ?? '');
 
   @override
   void dispose() {
     _name.dispose();
     _unit.dispose();
     _price.dispose();
+    _description.dispose();
+    _tags.dispose();
+    _nutrition.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (!_form.currentState!.validate()) return;
+    final tags = [for (final t in _tags.text.split(',')) if (t.trim().isNotEmpty) t.trim()];
+    // Keeps the delivery text and images already saved on an existing product.
+    final base = widget.existing;
     Navigator.pop(
       context,
       Product(
-        id: widget.existing?.id ?? '',
+        id: base?.id ?? '',
         name: _name.text.trim(),
         unit: _unit.text.trim(),
         price: int.parse(_price.text.trim()),
         category: _category,
         active: _active,
+        description: _description.text.trim(),
+        tags: tags,
+        nutrition: _nutrition.text.trim(),
+        deliveryInfo: base?.deliveryInfo ?? '',
+        images: base?.images ?? const [],
       ),
     );
   }
@@ -182,6 +196,26 @@ class _ProductDialogState extends State<_ProductDialog> {
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: [for (final c in _categories) DropdownMenuItem(value: c, child: Text(c))],
                   onChanged: (v) => setState(() => _category = v ?? _category),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _description,
+                  minLines: 2,
+                  maxLines: 5,
+                  maxLength: 400,
+                  decoration: const InputDecoration(labelText: 'Description (optional)'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _tags,
+                  decoration: const InputDecoration(labelText: 'Tags, comma separated', hintText: 'Single Origin, Non Pasteurised'),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _nutrition,
+                  minLines: 3,
+                  maxLines: 8,
+                  decoration: const InputDecoration(labelText: 'Nutrition (one per line)', hintText: 'Energy: 62 kcal\nProtein: 3.2 g'),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../models/delivery.dart';
 import '../../../models/money.dart';
@@ -35,12 +36,13 @@ class HomePage extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: BlocBuilder<HomeCubit, HomeState>(
-          builder: (context, state) {
-            if (state.loading || state.error != null || state.profile == null) {
-              return SkeletonOrError(loading: state.loading, error: state.error);
-            }
-            return _content(context, state);
-          },
+          builder: (context, state) => LoadSwitcher(
+            loading: state.loading,
+            skeleton: const HomeSkeleton(),
+            builder: (context) => state.error != null || state.profile == null
+                ? LoadingOrError(loading: false, error: state.error)
+                : _content(context, state),
+          ),
         ),
       ),
     );

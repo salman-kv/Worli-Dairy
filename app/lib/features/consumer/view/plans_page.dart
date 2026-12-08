@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../cubit/plans_cubit.dart';
 import '../cubit/sub_filters.dart';
@@ -51,7 +52,11 @@ class _PlansPageState extends State<PlansPage> {
                   label: const Text('New subscription'),
                 )
               : null,
-          body: loaded ? _content(context, state) : SkeletonOrError(loading: state.loading, error: state.error),
+          body: LoadSwitcher(
+            loading: state.loading,
+            skeleton: const PlansSkeleton(),
+            builder: (context) => loaded ? _content(context, state) : LoadingOrError(loading: false, error: state.error),
+          ),
         );
       },
     );

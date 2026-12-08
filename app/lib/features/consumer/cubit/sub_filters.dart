@@ -5,6 +5,7 @@ import '../../../models/subscription.dart';
 List<Subscription> liveSubs(List<Subscription> subs, String today) =>
     [for (final s in subs) if (s.active && !s.endedBefore(today)) s];
 
-/// Live subscriptions that were not cancelled. Used for the cost per day.
+/// Live subscriptions that were not cancelled (a plan with a set end still
+/// counts). Used for the cost per day.
 List<Subscription> ongoingSubs(List<Subscription> subs, String today) =>
-    [for (final s in liveSubs(subs, today)) if (s.endDay == null) s];
+    [for (final s in liveSubs(subs, today)) if (!s.cancelled) s];

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import '../cubit/rider_cubit.dart';
 import '../cubit/rider_state.dart';
 import 'empty_message.dart';
@@ -20,18 +21,21 @@ class RouteView extends StatelessWidget {
     return BlocBuilder<RiderCubit, RiderState>(builder: (context, state) {
       final cubit = context.read<RiderCubit>();
       final loaded = state.showTomorrow ? state.tomorrowLoaded : state.loaded;
+      final hasError = state.error != null && state.stops.isEmpty && !state.showTomorrow;
       return Column(children: [
         RouteHeader(state: state, onSelectTomorrow: cubit.selectTomorrow),
         Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            child: state.error != null && state.stops.isEmpty && !state.showTomorrow
-                ? EmptyMessage(key: const ValueKey('error'), icon: Icons.error_outline, text: state.error!)
-                : !loaded
-                    ? const _RouteSkeleton(key: ValueKey('loading'))
-                    : state.showTomorrow
-                        ? _TomorrowList(key: const ValueKey('tomorrow'), state: state)
-                        : TodayList(key: const ValueKey('today'), state: state),
+          child: LoadSwitcher(
+            loading: !hasError && !loaded,
+            skeleton: const _RouteSkeleton(),
+            builder: (context) => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: hasError
+                  ? EmptyMessage(key: const ValueKey('error'), icon: Icons.error_outline, text: state.error!)
+                  : state.showTomorrow
+                      ? _TomorrowList(key: const ValueKey('tomorrow'), state: state)
+                      : TodayList(key: const ValueKey('today'), state: state),
+            ),
           ),
         ),
       ]);
@@ -39,22 +43,25 @@ class RouteView extends StatelessWidget {
   }
 }
 
-/// Grey pulsing cards shown while the route loads, instead of a bare spinner.
+/// Dark shimmer shaped like the load summary and two stop cards.
 class _RouteSkeleton extends StatelessWidget {
-  const _RouteSkeleton({super.key});
+  const _RouteSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
-      children: const [
-        SkeletonBox(height: 60),
-        SizedBox(height: 12),
-        SkeletonBox(height: 220),
-        SizedBox(height: 12),
-        SkeletonBox(height: 220),
-      ],
+    return Semantics(
+      label: 'Loading route',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
+        children: const [
+          ShimmerCard(dark: true, padding: EdgeInsets.all(16), child: ShimmerBox(height: 28)),
+          SizedBox(height: 12),
+          StopCardSkeleton(),
+          SizedBox(height: 12),
+          StopCardSkeleton(),
+        ],
+      ),
     );
   }
 }

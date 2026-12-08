@@ -74,12 +74,13 @@ class SubHeading extends StatelessWidget {
       );
 }
 
-/// Shown while a page loads: pulsing grey boxes that hint at the layout.
+/// Shown while a page loads: shimmering grey shapes that hint at the layout.
 class LoadingView extends StatelessWidget {
-  const LoadingView({super.key});
+  final AdminLayout layout;
+  const LoadingView({super.key, this.layout = AdminLayout.list});
 
   @override
-  Widget build(BuildContext context) => const SkeletonList();
+  Widget build(BuildContext context) => AdminSkeleton(layout: layout);
 }
 
 /// Soft navy tint shown when the mouse is over a tappable card (web).
@@ -119,6 +120,7 @@ class EmptyState extends StatelessWidget {
       );
 }
 
+/// A page that could not load: a cloud icon and the reason.
 class ErrorView extends StatelessWidget {
   final String message;
   const ErrorView(this.message, {super.key});

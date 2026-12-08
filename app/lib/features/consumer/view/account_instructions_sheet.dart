@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../cubit/profile_cubit.dart';
 import 'common.dart';
@@ -89,7 +90,7 @@ class _InstructionsSheetState extends State<_InstructionsSheet> {
               decoration: const InputDecoration(hintText: 'Anything else the rider should know?'),
             ),
             const SizedBox(height: 14),
-            FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving...' : 'Save instructions')),
+            FilledButton(onPressed: _saving ? null : _save, child: BusyLabel(busy: _saving, label: 'Save instructions', busyLabel: 'Saving...')),
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../models/product.dart';
 import '../../../models/subscription.dart';
@@ -191,7 +192,7 @@ class _AddOnSheetState extends State<_AddOnSheet> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _busy ? null : () => _save(selected, day),
-              child: Text(_busy ? 'Adding...' : 'Add for $day'),
+              child: BusyLabel(busy: _busy, label: 'Add for $day', busyLabel: 'Adding...'),
             ),
           ],
         ],

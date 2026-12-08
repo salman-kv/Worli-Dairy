@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
 import '../../../core/offer_rules.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../models/money.dart';
 import '../cubit/wallet_cubit.dart';
@@ -89,9 +90,7 @@ class _CheckoutDialogState extends State<CheckoutDialog> {
                 FilledButton(
                   onPressed: _busy ? null : _pay,
                   style: FilledButton.styleFrom(minimumSize: const Size(130, 50)),
-                  child: _busy
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text('Pay ${rupees(widget.amount)}'),
+                  child: BusyLabel(busy: _busy, label: 'Pay ${rupees(widget.amount)}', busyLabel: 'Paying...'),
                 ),
               ],
       ),

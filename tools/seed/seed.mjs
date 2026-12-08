@@ -25,14 +25,50 @@ const tomorrowId = dayId(addDays(today, 1));
 const at = (id, h, m) => Timestamp.fromMillis(Date.parse(`${id}T00:00:00Z`) + (h * 60 + m) * 60000 - IST_MS);
 
 // ---------- products ----------
+const milkCopy = {
+  description: 'Pure A2 milk from indigenous Indian cows, bottled the same morning it is milked. Naturally rich and creamy, it is delivered non-pasteurised and minimally processed so it keeps its fresh farm taste. Boil it before use, for tea, coffee, curd or a glass at bedtime.',
+  tags: ['Single Origin', 'Non Pasteurised', 'No Additives & Preservatives'],
+  nutrition: 'Energy: 62 kcal\nProtein: 3.2 g\nFat: 3.8 g\nCarbohydrates: 4.7 g\nCalcium: 120 mg',
+  deliveryInfo: 'Delivered in a glass bottle between 5 and 7 AM. Keep empty bottles ready for the rider to collect. Please refrigerate and boil the milk once it arrives.',
+};
 const products = [
-  { id: 'milk500', name: 'Desi A2 Milk', unit: '500 ml', price: 60, category: 'milk', active: true },
-  { id: 'milk1l', name: 'Desi A2 Milk', unit: '1 L', price: 115, category: 'milk', active: true },
-  { id: 'curd', name: 'A2 Curd', unit: '400 g', price: 70, category: 'curd', active: true },
-  { id: 'paneer', name: 'A2 Buffalo Paneer', unit: '200 g', price: 150, category: 'paneer', active: true },
-  { id: 'ghee', name: 'A2 Bilona Ghee', unit: '400 ml', price: 840, category: 'ghee', active: true },
-  { id: 'butter', name: 'A2 White Butter', unit: '200 g', price: 150, category: 'butter', active: true },
-  { id: 'lassi', name: 'Mango Lassi', unit: '200 ml', price: 45, category: 'milk', active: false },
+  { id: 'milk500', name: 'Desi A2 Milk', unit: '500 ml', price: 60, category: 'milk', active: true, ...milkCopy },
+  { id: 'milk1l', name: 'Desi A2 Milk', unit: '1 L', price: 115, category: 'milk', active: true, ...milkCopy },
+  {
+    id: 'curd', name: 'A2 Curd', unit: '400 g', price: 70, category: 'curd', active: true,
+    description: 'Thick, mildly tangy curd set at home-style temperatures from fresh A2 milk. Nothing is added except a live culture, so it tastes the way curd used to. Good with meals, in raita or as a base for lassi.',
+    tags: ['Single Origin', 'Live Culture', 'No Additives & Preservatives'],
+    nutrition: 'Energy: 60 kcal\nProtein: 3.5 g\nFat: 3.3 g\nCarbohydrates: 4.5 g\nCalcium: 120 mg',
+    deliveryInfo: 'Delivered in a sealed glass jar between 5 and 7 AM. Keep empty jars ready for the rider. Store in the fridge and finish within 3 days.',
+  },
+  {
+    id: 'paneer', name: 'A2 Buffalo Paneer', unit: '200 g', price: 150, category: 'paneer', active: true,
+    description: 'Soft, fresh paneer made in small batches from buffalo milk. It is pressed lightly so it stays moist and crumbles or cubes cleanly. Ready for bhurji, curries, tikka or a quick sandwich.',
+    tags: ['Small Batch', 'Made Fresh', 'No Preservatives'],
+    nutrition: 'Energy: 265 kcal\nProtein: 18 g\nFat: 20 g\nCarbohydrates: 3 g\nCalcium: 200 mg',
+    deliveryInfo: 'Delivered chilled in a sealed pack between 5 and 7 AM. Keep it in the fridge and use within 3 days of delivery.',
+  },
+  {
+    id: 'ghee', name: 'A2 Bilona Ghee', unit: '400 ml', price: 840, category: 'ghee', active: true,
+    description: 'Golden ghee made the traditional bilona way: curd is set, churned into butter and slowly heated. The result is a grainy texture and a warm, nutty aroma. Use it for tadka, rotis, sweets or a spoonful on rice.',
+    tags: ['Bilona Method', 'Single Origin', 'No Additives & Preservatives'],
+    nutrition: 'Energy: 900 kcal\nFat: 100 g\nSaturated fat: 62 g\nProtein: 0 g\nCarbohydrates: 0 g',
+    deliveryInfo: 'Delivered in a glass jar between 5 and 7 AM along with your milk. Keep the jar closed and away from direct sunlight. It stays good for months at room temperature.',
+  },
+  {
+    id: 'butter', name: 'A2 White Butter', unit: '200 g', price: 150, category: 'butter', active: true,
+    description: 'Fresh white butter churned from cultured A2 cream. It is unsalted and unprocessed, with a soft, creamy taste. Spread it on parathas, melt it over vegetables or use it to make ghee at home.',
+    tags: ['Unsalted', 'Hand Churned', 'No Additives & Preservatives'],
+    nutrition: 'Energy: 720 kcal\nFat: 80 g\nSaturated fat: 50 g\nProtein: 0.8 g\nCarbohydrates: 0.5 g',
+    deliveryInfo: 'Delivered chilled between 5 and 7 AM. Keep it in the fridge and use within 15 days of delivery.',
+  },
+  {
+    id: 'lassi', name: 'Mango Lassi', unit: '200 ml', price: 45, category: 'milk', active: false,
+    description: 'A chilled lassi made from fresh curd and ripe mango pulp. Lightly sweetened and smooth, it is made in small batches. A cool drink for warm afternoons.',
+    tags: ['Made Fresh', 'No Preservatives'],
+    nutrition: 'Energy: 85 kcal\nProtein: 2.8 g\nFat: 2.5 g\nCarbohydrates: 12 g\nSugar: 10 g',
+    deliveryInfo: 'Delivered chilled in a glass bottle between 5 and 7 AM. Keep empty bottles ready for the rider. Drink within 2 days.',
+  },
 ];
 const price = Object.fromEntries(products.map((p) => [p.id, p]));
 

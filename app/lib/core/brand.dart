@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
+import 'shimmer.dart';
 import 'theme.dart';
 
 /// Small brand pieces shared by every role: the farm picture behind each
@@ -78,7 +79,7 @@ class ProductPhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = productImageAsset(product);
     final Widget image = asset != null
-        ? Image.asset(asset, height: height, width: double.infinity, fit: BoxFit.cover)
+        ? FadeInAsset(asset, height: height, width: double.infinity)
         : Container(
             height: height,
             width: double.infinity,

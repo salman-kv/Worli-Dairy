@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
@@ -9,10 +8,10 @@ import '../../../models/product.dart';
 import '../cubit/plans_cubit.dart';
 import 'create_subscription_page.dart';
 import 'entrance.dart';
-import 'shop_product_sheet.dart';
+import 'product_detail_page.dart';
 
 /// The catalogue as a 2-column grid of white cards. Tap a card for the
-/// choices (subscribe or add once); the round + starts a subscription.
+/// product page (subscribe or add once); the round + starts a subscription.
 class ProductGrid extends StatelessWidget {
   final PlansState state;
   const ProductGrid({super.key, required this.state});
@@ -53,11 +52,10 @@ class _ProductTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<PlansCubit>();
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => showProductSheet(context, product: product, cubit: cubit),
+        onTap: () => ProductDetailPage.open(context, product: product),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

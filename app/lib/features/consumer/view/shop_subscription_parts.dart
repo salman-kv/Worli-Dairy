@@ -1,30 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'entrance.dart';
-import '../../../models/subscription.dart';
 
-/// Three equal pills: Daily, Alternate, Weekdays. The chosen one is navy.
-class FrequencyPills extends StatelessWidget {
-  final Frequency value;
-  final ValueChanged<Frequency> onChanged;
-  const FrequencyPills({super.key, required this.value, required this.onChanged});
-
-  static const _labels = {Frequency.daily: 'Daily', Frequency.alternate: 'Alternate', Frequency.weekdays: 'Weekdays'};
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (final f in Frequency.values) ...[
-          if (f != Frequency.values.first) const SizedBox(width: 8),
-          Expanded(child: AnimatedPill(label: _labels[f]!, selected: value == f, onTap: () => onChanged(f))),
-        ],
-      ],
-    );
-  }
-}
-
-/// Round day buttons Mon..Sun for the "Weekdays" choice.
+/// Round day buttons Mon..Sun for choosing delivery days.
 class WeekdayPills extends StatelessWidget {
   final Set<int> selected;
   final void Function(int day, bool on) onToggle;

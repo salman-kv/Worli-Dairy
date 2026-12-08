@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 
 /// The deep navy gradient used by the wallet cards on Home and Wallet.
@@ -44,7 +45,7 @@ class WalletBalanceCard extends StatelessWidget {
                 child: ClipOval(
                   child: Container(
                     color: const Color(0xFFFBF1E3),
-                    child: Image.asset('assets/images/p_milk_pasteurised.jpg', fit: BoxFit.cover),
+                    child: const FadeInAsset('assets/images/p_milk_pasteurised.jpg'),
                   ),
                 ),
               ),

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/auth_repository.dart';
 import '../bloc/auth_bloc.dart';
@@ -255,20 +256,7 @@ class _LoginPageState extends State<LoginPage> {
     return FilledButton(
       onPressed: busy ? null : onPressed,
       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        child: busy
-            ? const Row(
-                key: ValueKey('busy'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
-                  SizedBox(width: 12),
-                  Text('Signing in...'),
-                ],
-              )
-            : Text(label, key: ValueKey(label)),
-      ),
+      child: BusyLabel(busy: busy, label: label, busyLabel: 'Signing in...'),
     );
   }
 

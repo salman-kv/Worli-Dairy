@@ -1,32 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/frequency_text.dart';
 import '../../../core/theme.dart';
 import '../../../models/subscription.dart';
 
-/// "Every day", "Alternate days" or "Mon, Wed, Fri".
-String frequencyText(Subscription s) {
-  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  switch (s.frequency) {
-    case Frequency.daily:
-      return 'Every day';
-    case Frequency.alternate:
-      return 'Alternate days';
-    case Frequency.weekdays:
-      return [for (final d in ([...s.weekdays]..sort())) names[d - 1]].join(', ');
-  }
-}
+/// "Every day", "Every 3 days", "Weekends" or "Mon, Wed, Fri".
+String frequencyText(Subscription s) => capitalised(frequencyLabel(s));
 
 /// The normal status line of a running subscription.
-String deliveringText(Subscription s) {
-  switch (s.frequency) {
-    case Frequency.daily:
-      return 'Delivering daily';
-    case Frequency.alternate:
-      return 'Delivering on alternate days';
-    case Frequency.weekdays:
-      return 'Delivering ${frequencyText(s)}';
-  }
-}
+String deliveringText(Subscription s) =>
+    s.frequency == Frequency.daily ? 'Delivering daily' : 'Delivering ${frequencyLabel(s)}';
 
 /// A short status line on a subscription card, with an optional button (like Undo).
 class StatusRow extends StatelessWidget {

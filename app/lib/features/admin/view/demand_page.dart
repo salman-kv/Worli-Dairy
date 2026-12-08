@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../../../repositories/route_repository.dart';
@@ -20,45 +21,48 @@ class DemandPage extends StatelessWidget {
   Widget build(BuildContext context) => BlocProvider(
         create: (c) => DemandCubit(routes: c.read<RouteRepository>(), catalog: c.read<CatalogRepository>()),
         child: BlocBuilder<DemandCubit, DemandState>(
-          builder: (context, s) {
-            if (s.loading) return const LoadingView();
-            if (s.error != null) return ErrorView(s.error!);
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                SectionHeader(
-                  title: 'Demand for ${prettyDay(s.day)}',
-                  subtitle: 'What to buy and pack for tomorrow. Customer skips are already taken out.',
-                  action: s.totals.isEmpty
-                      ? null
-                      : OutlinedButton.icon(
-                          style: compactOutlined,
-                          onPressed: () => _showCsv(context, s.toCsv()),
-                          icon: const Icon(Icons.download),
-                          label: const Text('Export CSV'),
-                        ),
-                ),
-                Staggered(index: 0, child: _StatusBanner(s)),
-                const SizedBox(height: 16),
-                if (s.totals.isEmpty)
-                  const EmptyState(
-                    icon: Icons.inventory_2_outlined,
-                    text: 'Nothing is ordered for tomorrow yet.',
-                    hint: 'Totals appear as soon as customers have orders.',
-                  )
-                else ...[
-                  Staggered(index: 1, child: _TotalsCard(s)),
-                  const SizedBox(height: 24),
-                  const SubHeading('Packing by rider'),
-                  for (var i = 0; i < s.packs.length; i++)
-                    Staggered(
-                      index: i + 2,
-                      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _PackCard(s.packs[i])),
-                    ),
+          builder: (context, s) => LoadSwitcher(
+            loading: s.loading,
+            skeleton: const LoadingView(layout: AdminLayout.report),
+            builder: (context) {
+              if (s.error != null) return ErrorView(s.error!);
+              return ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  SectionHeader(
+                    title: 'Demand for ${prettyDay(s.day)}',
+                    subtitle: 'What to buy and pack for tomorrow. Customer skips are already taken out.',
+                    action: s.totals.isEmpty
+                        ? null
+                        : OutlinedButton.icon(
+                            style: compactOutlined,
+                            onPressed: () => _showCsv(context, s.toCsv()),
+                            icon: const Icon(Icons.download),
+                            label: const Text('Export CSV'),
+                          ),
+                  ),
+                  Staggered(index: 0, child: _StatusBanner(s)),
+                  const SizedBox(height: 16),
+                  if (s.totals.isEmpty)
+                    const EmptyState(
+                      icon: Icons.inventory_2_outlined,
+                      text: 'Nothing is ordered for tomorrow yet.',
+                      hint: 'Totals appear as soon as customers have orders.',
+                    )
+                  else ...[
+                    Staggered(index: 1, child: _TotalsCard(s)),
+                    const SizedBox(height: 24),
+                    const SubHeading('Packing by rider'),
+                    for (var i = 0; i < s.packs.length; i++)
+                      Staggered(
+                        index: i + 2,
+                        child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _PackCard(s.packs[i])),
+                      ),
+                  ],
                 ],
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       );
 

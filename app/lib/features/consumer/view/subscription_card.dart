@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/order_rules.dart';
+import '../../../core/schedule_rules.dart';
 import '../../../core/theme.dart';
 import '../../../models/product.dart';
 import '../../../models/subscription.dart';
@@ -38,7 +39,7 @@ class SubscriptionCard extends StatelessWidget {
     final settings = state.settings;
     final name = product?.title ?? 'Product';
 
-    final cancelled = sub.endDay != null; // still has a locked delivery to make (or ended)
+    final cancelled = sub.cancelled; // still has a locked delivery to make (or ended)
     final skipped = [for (final d in sub.skippedDays) if (d.compareTo(today) > 0) d]..sort();
     final pauseActive = !cancelled && sub.pauseTo != null && sub.pauseTo!.compareTo(today) >= 0;
     final qtyPending = !cancelled && sub.newQty != null && sub.newQtyFrom != null && sub.newQtyFrom!.compareTo(today) > 0;
@@ -88,7 +89,7 @@ class SubscriptionCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text('${sub.qty} per delivery, ${frequencyText(sub)}', style: const TextStyle(fontSize: 15, color: AppColors.muted)),
         if (product != null)
-          Text('${rupees(product!.price * sub.qty)} each time', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.rust)),
+          Text('${rupees(ScheduleRules.unitPrice(product!.price, sub.planDiscountPct) * sub.qty)} each time', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.rust)),
         const SizedBox(height: 6),
         StatusChip(label: label, color: color, background: background),
       ],
@@ -100,7 +101,7 @@ class SubscriptionCard extends StatelessWidget {
       DairySettings settings, String today) {
     return [
       if (cancelled)
-        StatusRow(icon: Icons.event_available, text: 'Ends ${prettyDay(sub.endDay!)}', color: AppColors.red, background: AppColors.redLight)
+        StatusRow(icon: Icons.event_available, text: 'Cancelled, last delivery ${prettyDay(sub.endDay!)}', color: AppColors.red, background: AppColors.redLight)
       else if (pauseActive)
         StatusRow(
           icon: Icons.beach_access,
@@ -111,6 +112,8 @@ class SubscriptionCard extends StatelessWidget {
         )
       else
         StatusRow(icon: Icons.check_circle_outline, text: deliveringText(sub), color: AppColors.success, background: AppColors.successLight),
+      if (!cancelled && sub.endDay != null)
+        StatusRow(icon: Icons.flag_outlined, text: 'Plan ends ${prettyDay(sub.endDay!)}', color: AppColors.navy, background: AppColors.navyLight),
       if (!cancelled) ...[
         for (final d in skipped)
           StatusRow(

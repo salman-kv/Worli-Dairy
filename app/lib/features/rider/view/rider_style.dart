@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 
 /// Colours that stay readable in the dark navy theme, at arm's length.
 class RiderColors {
@@ -122,35 +123,38 @@ class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateM
   }
 }
 
-/// A rounded box that pulses while the route loads.
-class SkeletonBox extends StatefulWidget {
-  final double height;
-  const SkeletonBox({super.key, required this.height});
+/// The shape of a stop card (stop number, customer, address, item chips and
+/// the big Delivered button) in dark shimmer, shown while the route loads.
+class StopCardSkeleton extends StatelessWidget {
+  const StopCardSkeleton({super.key});
 
   @override
-  State<SkeletonBox> createState() => _SkeletonBoxState();
-}
-
-class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween(begin: 0.4, end: 0.9).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
-      child: Container(
-        height: widget.height,
-        decoration: BoxDecoration(color: RiderColors.raised, borderRadius: BorderRadius.circular(20)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const ShimmerCard(
+        dark: true,
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [ShimmerBox(width: 70, height: 20), SizedBox(width: 10), ShimmerBox(width: 90, height: 28, radius: 14), Spacer(), ShimmerBox(width: 50, height: 20)]),
+            SizedBox(height: 14),
+            ShimmerBox(width: 200, height: 28),
+            SizedBox(height: 10),
+            ShimmerLine(height: 16),
+            SizedBox(height: 8),
+            ShimmerLine(width: 180, height: 16),
+            SizedBox(height: 14),
+            Row(children: [ShimmerBox(width: 120, height: 38, radius: 12), SizedBox(width: 6), ShimmerBox(width: 100, height: 38, radius: 12)]),
+            SizedBox(height: 16),
+            ShimmerBox(height: 68, radius: 16),
+            SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: ShimmerBox(height: 60, radius: 16)),
+              SizedBox(width: 10),
+              Expanded(child: ShimmerBox(height: 60, radius: 16)),
+            ]),
+          ],
+        ),
+      );
 }
 
 /// The brand logo on a white rounded plate, so the navy logo shows on dark.

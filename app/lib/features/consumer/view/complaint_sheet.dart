@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/format.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../models/delivery.dart';
 import '../cubit/profile_cubit.dart';
@@ -137,7 +138,7 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
             const SizedBox(height: 6),
             const Text('A photo helps us sort it out faster.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _busy ? null : _send, child: Text(_busy ? 'Sending...' : 'Send complaint')),
+            FilledButton(onPressed: _busy ? null : _send, child: BusyLabel(busy: _busy, label: 'Send complaint', busyLabel: 'Sending...')),
           ],
         ),
       ),

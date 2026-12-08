@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/shimmer.dart';
 import 'rider_style.dart';
 
 /// The three buttons of a stop: a big Delivered button, with Navigate and
@@ -41,7 +42,7 @@ class StopActions extends StatelessWidget {
         const InfoStrip(icon: Icons.block, text: 'Not delivered (missed window)', color: RiderColors.bad),
       ],
       const SizedBox(height: 12),
-      FilledButton.icon(
+      FilledButton(
         onPressed: saving || !canDeliver ? null : _tap(onDelivered),
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(68),
@@ -51,10 +52,7 @@ class StopActions extends StatelessWidget {
           disabledForegroundColor: RiderColors.disabledText,
           textStyle: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
         ),
-        icon: saving
-            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3))
-            : const Icon(Icons.check_circle, size: 30),
-        label: Text(saving ? 'Saving...' : 'Delivered'),
+        child: BusyLabel(busy: saving, label: 'Delivered', busyLabel: 'Saving...', icon: Icons.check_circle, iconSize: 30),
       ),
       const SizedBox(height: 10),
       Row(children: [

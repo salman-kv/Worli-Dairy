@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/frequency_text.dart';
+import '../../../core/ist_time.dart';
 import '../../../models/product.dart';
 import '../../../models/profile.dart';
 import '../../../models/subscription.dart';
@@ -11,20 +13,15 @@ import '../../../repositories/catalog_repository.dart';
 import '../../../repositories/route_repository.dart';
 import 'balance_check.dart';
 
-const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-/// "1 x Cow Milk 500 ml, every day; 2 x Curd 400 g, alternate days"
-String describePlan(List<Subscription> plans, Map<String, Product> products) {
-  final active = plans.where((s) => s.active).toList();
+/// "1 x Cow Milk 500 ml, every day; 2 x Curd 400 g, every 2 days". Plans that
+/// have ended (or were cancelled before they started) are left out.
+String describePlan(List<Subscription> plans, Map<String, Product> products, {String? today}) {
+  final day = today ?? IstTime.todayId(DateTime.now());
+  final active = plans.where((s) => s.active && !s.endedBefore(day)).toList();
   if (active.isEmpty) return 'No subscription';
   return active.map((s) {
     final name = products[s.productId]?.title ?? 'Unknown product';
-    final when = switch (s.frequency) {
-      Frequency.daily => 'every day',
-      Frequency.alternate => 'alternate days',
-      Frequency.weekdays => ([...s.weekdays]..sort()).map((d) => _dayNames[d - 1]).join(' '),
-    };
-    return '${s.qty} x $name, $when';
+    return '${s.qty} x $name, ${frequencyLabel(s)}';
   }).join('; ');
 }
 

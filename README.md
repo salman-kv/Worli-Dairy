@@ -77,6 +77,11 @@ With one more week: move wallet, offers, streaks and the lockout into Cloud Func
 - Quantity changes made after 8 PM apply from the day after tomorrow, and the app says so before saving.
 - Vacation pause **freezes the streak**. It neither grows nor resets, because no delivery was due and nothing failed. Skipped days and days the dairy could not deliver behave the same. Only a failed payment resets the streak. This is fair to customers and cannot be gamed by pausing to dodge a reset, because pausing does not add to the streak either.
 - Streak rewards: 7 days ₹20, 30 days ₹100, 90 days ₹300, paid as wallet credit, once each.
+- New subscriptions use a six-step wizard: how often (every day, weekdays, weekends, every N days, custom days), bottles, plan length, start date, address, review. Plan length gives a discount (1 month 10%, 3 months 15%, 6 months 20%) applied to the unit price; the plan ends on its own after the chosen days. A plan cancelled before its first delivery goes straight to Past.
+- Each product has its own page (photos, description, nutrition, delivery info) with **Add once** and **Subscribe**.
+- Screens show shimmer skeletons while data loads, and buttons show a small spinner while saving.
+
+Not built: coupon codes, different bottle counts on different days, a "pay online now" choice when subscribing (payment is wallet-based), a Retry button on error screens, and extending a plan when the customer pauses.
 
 ## Run it
 

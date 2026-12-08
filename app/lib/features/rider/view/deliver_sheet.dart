@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/format.dart';
+import '../../../core/shimmer.dart';
 import '../../../models/delivery.dart';
 import '../proof/delivery_proof.dart';
 import 'rider_style.dart';
@@ -83,7 +84,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-        child: FilledButton.icon(
+        child: FilledButton(
           onPressed: _busy ? null : _confirm,
           style: FilledButton.styleFrom(
             backgroundColor: RiderColors.done,
@@ -91,10 +92,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
             disabledBackgroundColor: RiderColors.disabledFill,
             disabledForegroundColor: RiderColors.disabledText,
           ),
-          icon: _busy
-              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3))
-              : const Icon(Icons.check_circle, size: 28),
-          label: Text(_busy ? 'Saving...' : 'Confirm delivered'),
+          child: BusyLabel(busy: _busy, label: 'Confirm delivered', busyLabel: 'Saving...', icon: Icons.check_circle, iconSize: 28),
         ),
       ),
     ]);

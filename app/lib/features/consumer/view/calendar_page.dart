@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/ist_time.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../cubit/calendar_cubit.dart';
+import 'common.dart';
 import 'entrance.dart';
 import 'orders_day_card.dart';
 import 'orders_month_card.dart';
@@ -46,30 +48,33 @@ class _CalendarPageState extends State<CalendarPage> {
         ],
       ),
       body: BlocBuilder<CalendarCubit, CalendarState>(
-        builder: (context, state) {
-          if (state.loading || state.error != null) {
-            return SkeletonOrError(loading: state.loading, error: state.error);
-          }
-          final cubit = context.read<CalendarCubit>();
-          final day = _selected ?? IstTime.todayId(state.now);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              enter(
-                0,
-                OrdersMonthCard(
-                  state: state,
-                  selected: day,
-                  onSelect: (d) => setState(() => _selected = d),
-                  onShiftMonth: (m) => _shift(cubit, m),
-                ),
-              ),
-              const SizedBox(height: 16),
-              enter(1, OrdersDayCard(state: state, cubit: cubit, day: day, onAddProducts: () => PlansPage.open(context))),
-            ],
-          );
-        },
+        builder: (context, state) => LoadSwitcher(
+          loading: state.loading,
+          skeleton: const OrdersSkeleton(),
+          builder: (context) => state.error != null ? LoadingOrError(loading: false, error: state.error) : _content(context, state),
+        ),
       ),
+    );
+  }
+
+  Widget _content(BuildContext context, CalendarState state) {
+    final cubit = context.read<CalendarCubit>();
+    final day = _selected ?? IstTime.todayId(state.now);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        enter(
+          0,
+          OrdersMonthCard(
+            state: state,
+            selected: day,
+            onSelect: (d) => setState(() => _selected = d),
+            onShiftMonth: (m) => _shift(cubit, m),
+          ),
+        ),
+        const SizedBox(height: 16),
+        enter(1, OrdersDayCard(state: state, cubit: cubit, day: day, onAddProducts: () => PlansPage.open(context))),
+      ],
     );
   }
 }

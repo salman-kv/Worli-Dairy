@@ -11,21 +11,39 @@ void showMsg(BuildContext context, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
-/// Shows an error message under a loading spinner or error text.
+/// A spinner while [loading], otherwise a tidy error message with an icon.
+/// (The tabs show a skeleton while loading; the spinner is for plain screens.)
 class LoadingOrError extends StatelessWidget {
   final bool loading;
   final String? error;
   const LoadingOrError({super.key, required this.loading, this.error});
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: loading
-            ? const CircularProgressIndicator()
-            : Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(error ?? 'Something went wrong', textAlign: TextAlign.center),
-              ),
-      );
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator());
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: const BoxDecoration(color: AppColors.navyLight, shape: BoxShape.circle),
+              child: Icon(Icons.cloud_off, size: 40, color: AppColors.navy.withValues(alpha: 0.7)),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              error ?? 'Something went wrong. Check your connection and try again.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, height: 1.4, color: AppColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// A coloured message box with an icon and an optional button.

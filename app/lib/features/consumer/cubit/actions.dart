@@ -27,7 +27,7 @@ Future<String?> skipDayFor(
   DairySettings settings,
 ) async {
   final delivering = subs.where((s) => ScheduleRules.qtyOn(s, day) > 0).toList();
-  if (delivering.isEmpty) return 'Nothing is scheduled for ${prettyDay(day)}, so there is nothing to skip.';
+  if (delivering.isEmpty) return 'Nothing left to skip on ${prettyDay(day)}. It is already skipped or has no delivery.';
   return guard(() async {
     for (final s in delivering) {
       await repo.skipDay(s, day, DateTime.now(), settings);

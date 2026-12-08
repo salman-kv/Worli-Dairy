@@ -146,6 +146,10 @@ class PlansCubit extends Cubit<PlansState> {
     required Frequency frequency,
     required List<int> weekdays,
     required String startDay,
+    int everyDays = 2,
+    int planDays = 0,
+    int planDiscountPct = 0,
+    String? endDay,
     Offer? trialOffer,
   }) {
     final profile = state.profile;
@@ -157,6 +161,10 @@ class PlansCubit extends Cubit<PlansState> {
           frequency: frequency,
           weekdays: weekdays,
           startDay: startDay,
+          everyDays: everyDays,
+          planDays: planDays,
+          planDiscountPct: planDiscountPct,
+          endDay: endDay,
           trialOffer: trialOffer,
         ));
   }

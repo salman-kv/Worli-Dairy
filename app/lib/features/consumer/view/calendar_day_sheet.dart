@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/order_rules.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../models/delivery.dart';
 import '../cubit/calendar_cubit.dart';
@@ -167,10 +168,9 @@ class _DaySheetState extends State<_DaySheet> {
         : 'You can skip until $at on ${prettyDay(IstTime.dayId(IstTime.addDays(IstTime.parseDay(widget.day), -1)))}.';
     return [
       const SizedBox(height: 16),
-      FilledButton.icon(
+      FilledButton(
         onPressed: _busy ? null : _skip,
-        icon: const Icon(Icons.event_busy),
-        label: Text(_busy ? 'Skipping...' : 'Skip this day'),
+        child: BusyLabel(busy: _busy, label: 'Skip this day', busyLabel: 'Skipping...', icon: Icons.event_busy),
       ),
       const SizedBox(height: 8),
       Text(until, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),

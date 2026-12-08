@@ -16,11 +16,18 @@ class ScheduleRules {
       case Frequency.daily:
         return true;
       case Frequency.alternate:
-        return d.difference(IstTime.parseDay(s.startDay)).inDays % 2 == 0;
+      case Frequency.interval:
+        return d.difference(IstTime.parseDay(s.startDay)).inDays % daysBetween(s) == 0;
       case Frequency.weekdays:
         return s.weekdays.contains(d.weekday);
     }
   }
+
+  /// Days between two deliveries of an "every N days" subscription.
+  static int daysBetween(Subscription s) => s.frequency == Frequency.alternate ? 2 : s.everyDays;
+
+  /// The price of one unit after a plan discount, in whole rupees: 60 at 10% -> 54.
+  static int unitPrice(int price, int discountPct) => (price * (100 - discountPct) / 100).round();
 
   static bool isPaused(Subscription s, String day) {
     if (s.pauseFrom == null || s.pauseTo == null) return false;
@@ -45,22 +52,33 @@ class ScheduleRules {
     required Map<String, Product> products,
     required String day,
   }) {
-    final qtyByProduct = <String, int>{};
+    // One line per product and unit price: a plan's discounted bottles and a
+    // full-price add-on of the same product stay separate lines.
+    final qtyByLine = <(String, int), int>{};
+    void add(String productId, int price, int qty) {
+      final key = (productId, price);
+      qtyByLine[key] = (qtyByLine[key] ?? 0) + qty;
+    }
+
     for (final s in subs) {
       final q = qtyOn(s, day);
-      if (q > 0) qtyByProduct[s.productId] = (qtyByProduct[s.productId] ?? 0) + q;
+      final p = products[s.productId];
+      if (q > 0 && p != null) add(s.productId, unitPrice(p.price, s.planDiscountPct), q);
     }
     for (final a in addOns.where((a) => a.day == day)) {
-      qtyByProduct[a.productId] = (qtyByProduct[a.productId] ?? 0) + a.qty;
+      final p = products[a.productId];
+      if (p != null) add(a.productId, p.price, a.qty);
     }
-    final lines = <OrderLine>[];
-    qtyByProduct.forEach((productId, qty) {
-      final p = products[productId];
-      if (p != null) {
-        lines.add(OrderLine(productId: productId, name: p.title, qty: qty, price: p.price, category: p.category));
-      }
-    });
-    return lines;
+    return [
+      for (final e in qtyByLine.entries)
+        OrderLine(
+          productId: e.key.$1,
+          name: products[e.key.$1]!.title,
+          qty: e.value,
+          price: e.key.$2,
+          category: products[e.key.$1]!.category,
+        ),
+    ];
   }
 
   /// Average rupees per day a customer's subscriptions cost.
@@ -68,10 +86,10 @@ class ScheduleRules {
   static double costPerDay(List<Subscription> subs, Map<String, Product> products) {
     double total = 0;
     for (final s in subs.where((s) => s.active)) {
-      final price = products[s.productId]?.price ?? 0;
+      final price = unitPrice(products[s.productId]?.price ?? 0, s.planDiscountPct);
       final share = switch (s.frequency) {
         Frequency.daily => 1.0,
-        Frequency.alternate => 0.5,
+        Frequency.alternate || Frequency.interval => 1 / daysBetween(s),
         Frequency.weekdays => s.weekdays.length / 7,
       };
       total += price * s.qty * share;

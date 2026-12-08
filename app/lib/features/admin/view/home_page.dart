@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import 'admin_loading.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/admin_repository.dart';
@@ -25,35 +26,39 @@ class HomePage extends StatelessWidget {
           admin: c.read<AdminRepository>(),
         ),
         child: BlocBuilder<HomeCubit, HomeState>(
-          builder: (context, s) {
-            if (s.loading) return const LoadingView();
-            if (s.error != null) return ErrorView(s.error!);
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const SectionHeader(title: 'Home', subtitle: 'Live view of today. Updates as riders work.'),
-                Staggered(index: 0, child: _HeroMetric(s)),
-                const SizedBox(height: 16),
-                Staggered(index: 1, child: _SmallStats(s)),
-                const SizedBox(height: 24),
-                const SubHeading("Today's delivery status"),
-                if (s.routes.isEmpty)
-                  const EmptyState(
-                    icon: Icons.two_wheeler,
-                    text: 'No riders yet.',
-                    hint: 'Add one in the Riders section.',
-                  )
-                else
-                  for (var i = 0; i < s.routes.length; i++)
-                    Staggered(
-                      index: i + 2,
-                      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _RouteCard(s.routes[i])),
-                    ),
-              ],
-            );
-          },
+          builder: (context, s) => LoadSwitcher(
+            loading: s.loading,
+            skeleton: const LoadingView(layout: AdminLayout.home),
+            builder: (context) => s.error != null ? ErrorView(s.error!) : _content(s),
+          ),
         ),
       );
+
+  Widget _content(HomeState s) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SectionHeader(title: 'Home', subtitle: 'Live view of today. Updates as riders work.'),
+        Staggered(index: 0, child: _HeroMetric(s)),
+        const SizedBox(height: 16),
+        Staggered(index: 1, child: _SmallStats(s)),
+        const SizedBox(height: 24),
+        const SubHeading("Today's delivery status"),
+        if (s.routes.isEmpty)
+          const EmptyState(
+            icon: Icons.two_wheeler,
+            text: 'No riders yet.',
+            hint: 'Add one in the Riders section.',
+          )
+        else
+          for (var i = 0; i < s.routes.length; i++)
+            Staggered(
+              index: i + 2,
+              child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _RouteCard(s.routes[i])),
+            ),
+      ],
+    );
+  }
 }
 
 /// The single most important number.

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/format.dart';
 import '../../../core/motion.dart';
+import '../../../core/shimmer.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../cubit/settings_cubit.dart';
@@ -108,19 +109,45 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: s.changed ? () => guarded(context, cubit.save, success: 'Settings saved') : null,
-              icon: const Icon(Icons.save_outlined),
-              label: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: Text(s.changed ? 'Save settings' : 'No changes to save', key: ValueKey(s.changed)),
-              ),
-            ),
+            _SaveButton(changed: s.changed, onSave: () => guarded(context, cubit.save, success: 'Settings saved')),
           ],
         );
       },
     ),
   );
+}
+
+/// "Save settings" that shows a spinner while the save runs.
+class _SaveButton extends StatefulWidget {
+  final bool changed;
+  final Future<bool> Function() onSave;
+  const _SaveButton({required this.changed, required this.onSave});
+
+  @override
+  State<_SaveButton> createState() => _SaveButtonState();
+}
+
+class _SaveButtonState extends State<_SaveButton> {
+  bool _busy = false;
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    await widget.onSave();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: widget.changed && !_busy ? _save : null,
+      child: BusyLabel(
+        busy: _busy,
+        icon: Icons.save_outlined,
+        label: widget.changed || _busy ? 'Save settings' : 'No changes to save',
+        busyLabel: 'Saving...',
+      ),
+    );
+  }
 }
 
 class _TimeCard extends StatelessWidget {

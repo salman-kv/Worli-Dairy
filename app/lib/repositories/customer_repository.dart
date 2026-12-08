@@ -71,6 +71,10 @@ class CustomerRepository {
     required Frequency frequency,
     required List<int> weekdays,
     required String startDay,
+    int everyDays = 2,
+    int planDays = 0,
+    int planDiscountPct = 0,
+    String? endDay,
     Offer? trialOffer,
   }) async {
     final batch = db.fs.batch();
@@ -85,6 +89,10 @@ class CustomerRepository {
         frequency: frequency,
         weekdays: weekdays,
         startDay: startDay,
+        everyDays: everyDays,
+        planDays: planDays,
+        planDiscountPct: planDiscountPct,
+        endDay: endDay,
       ).toMap(),
     );
     if (trialOffer != null) {
@@ -148,9 +156,11 @@ class CustomerRepository {
 
   /// Cancels from the first day still editable. Deliveries already locked
   /// (tomorrow after the cutoff) are still made, so the dairy's plan holds.
+  /// A plan that ends sooner than that is left as it is.
   Future<void> cancel(Subscription s, DateTime now, DairySettings settings) {
     final first = OrderRules.firstEditableDay(now, settings);
     final lastDay = IstTime.dayId(IstTime.addDays(first, -1));
+    if (s.endDay != null && s.endDay!.compareTo(lastDay) <= 0) return Future.value();
     return db.subscriptions.doc(s.id).update({'endDay': lastDay});
   }
 
