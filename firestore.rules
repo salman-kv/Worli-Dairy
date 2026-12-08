@@ -1,0 +1,171 @@
+rules_version = '2';
+
+// Worli Dairy security rules.
+//
+// There is no server code on the free Firebase plan, so these rules are the
+// "server" for the checks that matter most:
+//   * the 7 AM rider lockout, using request.time (the SERVER clock, not the phone)
+//   * one delivery record per stop (no double marking, so no double charge)
+//   * a wallet line can only be created once (stable ids, no updates)
+//   * orders cannot be changed for a day after the 8 PM cutoff
+// What rules cannot do is re-calculate prices, offers or streaks. See README.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- who is calling ----------
+    function signedIn() { return request.auth != null; }
+    // Everyone signs in as "<phone>@worli.app", so the phone is the profile id.
+    function phone() { return request.auth.token.email.split('@')[0]; }
+    function profile(id) { return get(/databases/$(database)/documents/users/$(id)).data; }
+    function role() { return profile(phone()).role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isRider() { return signedIn() && role() == 'rider'; }
+    function isStaff() { return isAdmin() || isRider(); }
+    function isMe(id) { return signedIn() && phone() == id; }
+
+    // ---------- time, always IST (UTC + 5:30) ----------
+    function istNow() { return request.time + duration.value(330, 'm'); }
+    function pad(n) { return (n < 10 ? '0' : '') + string(n); }
+    function dayIdOf(t) { return string(t.year()) + '-' + pad(t.month()) + '-' + pad(t.day()); }
+    function minutesOf(t) { return t.hours() * 60 + t.minutes(); }
+    function settings() { return get(/databases/$(database)/documents/config/settings).data; }
+    function lockoutMinutes() { return settings().get('lockoutHour', 7) * 60 + settings().get('lockoutMinute', 0); }
+    function cutoffMinutes() { return settings().get('cutoffHour', 20) * 60 + settings().get('cutoffMinute', 0); }
+    function afterCutoff() { return minutesOf(istNow()) >= cutoffMinutes(); }
+    function todayId() { return dayIdOf(istNow()); }
+    function tomorrowId() { return dayIdOf(istNow() + duration.value(1, 'd')); }
+    // First day a customer may still change.
+    function firstEditableDay() { return afterCutoff() ? dayIdOf(istNow() + duration.value(2, 'd')) : tomorrowId(); }
+
+    // Delivered, marked while the phone was online: the server clock decides.
+    function onTime(d) { return d.day == todayId() && minutesOf(istNow()) < lockoutMinutes(); }
+
+    // Delivered, marked offline and synced late. The phone's clock is NOT
+    // trusted on its own. Accepted only if the phone says it was before the
+    // lockout AND it arrives within the grace window AND the phone time is not
+    // in the future AND not earlier than the last time the server saw this rider.
+    function lateButValid(d) {
+      return d.clientAt != null
+        && d.clientAt <= request.time
+        && dayIdOf(d.clientAt + duration.value(330, 'm')) == d.day
+        && minutesOf(d.clientAt + duration.value(330, 'm')) < lockoutMinutes()
+        && d.day == todayId()
+        && minutesOf(istNow()) < lockoutMinutes() + settings().get('offlineGraceMinutes', 60)
+        && d.clientAt >= get(/databases/$(database)/documents/riderStatus/$(phone())).data.lastSeen;
+    }
+
+    // ---------- users ----------
+    match /users/{id} {
+      allow read: if isMe(id) || (signedIn() && isStaff());
+      // A new customer creates their own profile on first login.
+      allow create: if (isMe(id) && request.resource.data.role == 'consumer'
+                        && request.resource.data.balance == 0 && request.resource.data.bottlesDue == 0)
+                    || isAdmin();
+      allow update: if isAdmin()
+        // customers: own details, trial offer, and balance (see README on limits)
+        || (isMe(id) && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'address', 'instructions', 'balance', 'trialOfferId', 'trialDayPrice', 'trialFrom', 'trialTo'])
+            && request.resource.data.balance >= resource.data.balance)
+        // riders: only for customers on their own route
+        || (isRider() && resource.data.riderId == phone()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'bottlesDue', 'routeSeq'])
+            && math.abs(request.resource.data.balance - resource.data.balance) <= 5000);
+    }
+
+    // ---------- catalogue, offers, settings ----------
+    match /products/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /offers/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- subscriptions and add-ons ----------
+    match /subscriptions/{id} {
+      allow read: if signedIn() && (isStaff() || resource.data.customerId == phone());
+      allow create: if isMe(request.resource.data.customerId) || isAdmin();
+      // A customer may not skip a day that is already locked.
+      allow update: if isAdmin()
+        || (isMe(resource.data.customerId) && resource.data.customerId == request.resource.data.customerId
+            && !(afterCutoff() && request.resource.data.skippedDays.toSet().difference(resource.data.skippedDays.toSet())
+                  .hasAny([tomorrowId(), todayId()])));
+      allow delete: if isAdmin();
+    }
+    match /addons/{id} {
+      allow read: if signedIn() && (isStaff() || resource.data.customerId == phone());
+      allow create: if isMe(request.resource.data.customerId) && request.resource.data.day >= firstEditableDay();
+      allow delete: if isMe(resource.data.customerId) && resource.data.day >= firstEditableDay();
+    }
+
+    // ---------- deliveries (one per stop, never changed) ----------
+    match /deliveries/{id} {
+      allow read: if signedIn() && (isStaff() || resource.data.customerId == phone());
+      allow create: if isRider()
+        && request.resource.data.riderId == phone()
+        && id == request.resource.data.day + '_' + request.resource.data.customerId
+        && profile(request.resource.data.customerId).riderId == phone()
+        && (
+          // Not delivered needs no lockout check: nobody is charged.
+          (request.resource.data.status == 'notDelivered' && request.resource.data.day == todayId())
+          || (request.resource.data.status == 'delivered'
+              && (onTime(request.resource.data) || lateButValid(request.resource.data)))
+        );
+      allow update, delete: if false; // a stop can only be marked once
+    }
+
+    // ---------- wallet ledger (append only) ----------
+    match /ledger/{id} {
+      allow read: if signedIn() && (isStaff() || resource.data.customerId == phone());
+      allow update, delete: if false;
+      allow create: if isAdmin()
+        // customer: recharge, offer bonus, milestone reward. Ids are stable, so no repeats.
+        || (isMe(request.resource.data.customerId) && (
+              (request.resource.data.type == 'recharge' && id.matches('recharge_.*')
+                && request.resource.data.amount > 0 && request.resource.data.amount <= 20000)
+           || (request.resource.data.type == 'offer' && id.matches('bonus_.*')
+                && request.resource.data.amount > 0 && request.resource.data.amount <= 500)
+           || (request.resource.data.type == 'reward'
+                && ((id == 'reward_' + phone() + '_7' && request.resource.data.amount == 20)
+                 || (id == 'reward_' + phone() + '_30' && request.resource.data.amount == 100)
+                 || (id == 'reward_' + phone() + '_90' && request.resource.data.amount == 300)))
+           ))
+        // rider: the charge (and offer saving) for a delivery written in the SAME batch
+        || (isRider() && profile(request.resource.data.customerId).riderId == phone() && (
+              (request.resource.data.type == 'delivery' && id.matches('charge_.*')
+                && existsAfter(/databases/$(database)/documents/deliveries/$(id.replace('charge_', '')))
+                && getAfter(/databases/$(database)/documents/deliveries/$(id.replace('charge_', ''))).data.status == 'delivered'
+                && -request.resource.data.amount == getAfter(/databases/$(database)/documents/deliveries/$(id.replace('charge_', ''))).data.amount)
+           || (request.resource.data.type == 'offer' && id.matches('offer_.*')
+                && existsAfter(/databases/$(database)/documents/deliveries/$(id.replace('offer_', '')))
+                && getAfter(/databases/$(database)/documents/deliveries/$(id.replace('offer_', ''))).data.status == 'delivered'
+                && request.resource.data.amount == getAfter(/databases/$(database)/documents/deliveries/$(id.replace('offer_', ''))).data.discount)
+           ));
+    }
+
+    // ---------- offer usage counters ----------
+    match /offerUsage/{id} {
+      allow read: if signedIn() && (isStaff() || resource.data.customerId == phone());
+      allow write: if isStaff() || isMe(request.resource.data.customerId);
+    }
+
+    // ---------- complaints ----------
+    match /complaints/{id} {
+      allow read: if signedIn() && (isStaff() || resource.data.customerId == phone());
+      allow create: if isMe(request.resource.data.customerId);
+      allow update: if isAdmin();
+    }
+
+    // ---------- rider "last seen online" ----------
+    match /riderStatus/{id} {
+      allow read: if isStaff();
+      allow write: if isRider() && isMe(id);
+    }
+  }
+}

@@ -1,3 +1,5 @@
 ﻿doc/Mobile Engineer Take-Home*.txt
 firebase-debug.log
 *.log
+tools/seed/node_modules/
+.firebase/
