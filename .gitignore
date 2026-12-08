@@ -6,3 +6,4 @@ tools/seed/node_modules/
 doc/*.json
 *adminsdk*.json
 *service-account*.json
+app/android/build/
