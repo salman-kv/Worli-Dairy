@@ -10,7 +10,7 @@ import 'ist_time.dart';
 class ScheduleRules {
   /// Does this subscription deliver on [day]? (ignores skips and pauses)
   static bool isScheduled(Subscription s, String day) {
-    if (!s.active || day.compareTo(s.startDay) < 0) return false;
+    if (!s.active || day.compareTo(s.startDay) < 0 || s.endedBefore(day)) return false;
     final d = IstTime.parseDay(day);
     switch (s.frequency) {
       case Frequency.daily:

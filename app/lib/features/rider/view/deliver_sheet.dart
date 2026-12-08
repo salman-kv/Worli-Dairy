@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../../core/format.dart';
 import '../../../models/delivery.dart';
 import '../proof/delivery_proof.dart';
 import 'rider_style.dart';
@@ -53,32 +54,44 @@ class _DeliverSheetState extends State<_DeliverSheet> {
   @override
   Widget build(BuildContext context) {
     final stop = widget.stop;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Delivered to ${stop.customerName}', style: RiderText.title),
-        const SizedBox(height: 6),
-        Text([for (final l in stop.lines) '${l.qty} x ${l.name}'].join(', '), style: RiderText.body),
-        const SizedBox(height: 20),
-        const Text('Proof of delivery', style: RiderText.title),
-        const SizedBox(height: 10),
-        _photoPart(),
-        const SizedBox(height: 10),
-        _locationLine(),
-        const SizedBox(height: 20),
-        const Text('Empty bottles collected', style: RiderText.title),
-        const SizedBox(height: 10),
-        _stepper(),
-        const SizedBox(height: 24),
-        FilledButton.icon(
+    // The Confirm button stays pinned at the bottom, in thumb reach, while the
+    // rest scrolls if the screen is small or the text is large.
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Flexible(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Delivered to ${stop.customerName}', style: RiderText.title),
+            const SizedBox(height: 6),
+            Text('${[for (final l in stop.lines) '${l.qty} x ${l.name}'].join(', ')}  (${rupees(stop.total)})', style: RiderText.body),
+            const SizedBox(height: 16),
+            _photoPart(),
+            const SizedBox(height: 10),
+            _locationLine(),
+            const SizedBox(height: 16),
+            const Text('Empty bottles collected', style: RiderText.title),
+            const SizedBox(height: 10),
+            _stepper(),
+          ]),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: FilledButton.icon(
           onPressed: _busy ? null : _confirm,
+          style: FilledButton.styleFrom(
+            backgroundColor: RiderColors.done,
+            foregroundColor: Colors.black,
+            disabledBackgroundColor: RiderColors.disabledFill,
+            disabledForegroundColor: RiderColors.disabledText,
+          ),
           icon: _busy
               ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3))
               : const Icon(Icons.check_circle, size: 28),
           label: Text(_busy ? 'Saving...' : 'Confirm delivered'),
         ),
-      ]),
-    );
+      ),
+    ]);
   }
 
   Widget _photoPart() {

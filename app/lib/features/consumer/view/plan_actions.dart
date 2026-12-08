@@ -82,11 +82,18 @@ class _QtyDialogState extends State<_QtyDialog> {
 }
 
 Future<void> cancelFlow(BuildContext context, PlansCubit cubit, Subscription s, String productName) async {
+  final now = DateTime.now();
+  final settings = cubit.state.settings;
+  final locked = tomorrowLocked(now, settings);
+  final lastDay = prettyDay(IstTime.dayId(IstTime.addDays(IstTime.parseDay(firstEditableId(now, settings)), -1)));
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text('Cancel $productName?'),
-      content: const Text('This stops all future deliveries of this subscription. Your history and wallet balance stay as they are.'),
+      content: Text(
+        'This stops all future deliveries of this subscription. Your history and wallet balance stay as they are.'
+        '${locked ? '\n\nTomorrow is already packed, so deliveries end on $lastDay.' : ''}',
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
         FilledButton(
@@ -100,7 +107,7 @@ Future<void> cancelFlow(BuildContext context, PlansCubit cubit, Subscription s, 
   if (ok != true || !context.mounted) return;
   final error = await cubit.cancel(s);
   if (!context.mounted) return;
-  showMsg(context, error ?? 'Subscription cancelled.');
+  showMsg(context, error ?? 'Subscription cancelled. Deliveries end on $lastDay.');
 }
 
 /// One-time add-on: pick a product and quantity.

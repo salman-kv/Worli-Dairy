@@ -11,7 +11,8 @@ class DayInfo {
   final DayKind kind;
   final String note; // reason or short explanation, shown on tap
   final List<OrderLine> lines;
-  const DayInfo(this.kind, {this.note = '', this.lines = const []});
+  final Delivery? record; // the rider's record, when there is one (amount, offer saving, time)
+  const DayInfo(this.kind, {this.note = '', this.lines = const [], this.record});
 }
 
 /// Works out one calendar day from the rider's record and the schedule.
@@ -32,10 +33,10 @@ DayInfo dayInfo({
 }) {
   final record = records[day];
   if (record != null && record.status == DeliveryStatus.delivered) {
-    return DayInfo(DayKind.delivered, note: 'Delivered', lines: record.lines);
+    return DayInfo(DayKind.delivered, note: 'Delivered', lines: record.lines, record: record);
   }
   if (record != null && record.status == DeliveryStatus.notDelivered) {
-    return DayInfo(DayKind.notDelivered, note: record.reason.isEmpty ? 'Not delivered' : record.reason, lines: record.lines);
+    return DayInfo(DayKind.notDelivered, note: record.reason.isEmpty ? 'Not delivered' : record.reason, lines: record.lines, record: record);
   }
 
   // Nobody has recorded this day (or it is still pending): look at the plan.

@@ -4,49 +4,99 @@ import '../../../core/stop_builder.dart';
 import '../../../models/delivery.dart';
 import 'rider_style.dart';
 
-/// Total units of each product to load from the hub. Pass [onChecked] to show
-/// the "Load checked" button (today); leave it null for tomorrow's preview.
-class LoadSummaryCard extends StatelessWidget {
+/// Total units of each product to load from the hub. Collapsed by default into
+/// one slim bar; tap to see the list. Pass [onCheckedChanged] (today) to show
+/// the "Load checked" button; leave it null for tomorrow's preview.
+class LoadSummaryCard extends StatefulWidget {
   final List<Stop> stops;
-  final VoidCallback? onChecked;
-  const LoadSummaryCard({super.key, required this.stops, this.onChecked});
+  final bool checked;
+  final ValueChanged<bool>? onCheckedChanged;
+  const LoadSummaryCard({super.key, required this.stops, this.checked = false, this.onCheckedChanged});
+
+  @override
+  State<LoadSummaryCard> createState() => _LoadSummaryCardState();
+}
+
+class _LoadSummaryCardState extends State<LoadSummaryCard> {
+  bool _open = false;
+
+  void _setChecked(bool value) {
+    widget.onCheckedChanged?.call(value);
+    setState(() => _open = false); // fold it away once the rider has answered
+  }
 
   @override
   Widget build(BuildContext context) {
-    final totals = StopBuilder.totalsByProduct(stops);
-    final names = totals.keys.toList()..sort();
+    final totals = StopBuilder.totalsByProduct(widget.stops);
+    final units = totals.values.fold<int>(0, (a, b) => a + b);
+    final color = widget.checked ? RiderColors.done : RiderColors.warn;
+    final summary = widget.checked ? 'Loaded: $units units, checked' : 'Load: $units units, tap to see list';
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: RiderColors.warn, width: 2),
+        side: BorderSide(color: color, width: 1.5),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        alignment: Alignment.topCenter,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
-            Icon(Icons.inventory_2, color: RiderColors.warn, size: 28),
-            SizedBox(width: 10),
-            Expanded(child: Text('Load from the hub', style: RiderText.title)),
-          ]),
-          const SizedBox(height: 10),
-          for (final name in names)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(children: [
-                Expanded(child: Text(name, style: RiderText.body.copyWith(fontSize: 20))),
-                Text('${totals[name]}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-              ]),
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() => _open = !_open),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                child: Row(children: [
+                  Icon(widget.checked ? Icons.inventory : Icons.inventory_2, color: color, size: 26),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(summary, style: RiderText.body)),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: 28),
+                ]),
+              ),
             ),
-          if (onChecked != null) ...[
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: onChecked,
-              icon: const Icon(Icons.check_box, size: 28),
-              label: const Text('Load checked'),
-            ),
-          ],
+          ),
+          if (_open) _list(totals),
         ]),
       ),
+    );
+  }
+
+  Widget _list(Map<String, int> totals) {
+    final names = totals.keys.toList()..sort();
+    final canCheck = widget.onCheckedChanged != null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final name in names)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              Expanded(child: Text(name, style: RiderText.body)),
+              const SizedBox(width: 8),
+              Text('${totals[name]}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        if (canCheck) ...[
+          const SizedBox(height: 10),
+          widget.checked
+              ? OutlinedButton(
+                  onPressed: () => _setChecked(false),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                  child: const Text('Not checked yet'),
+                )
+              : FilledButton.icon(
+                  onPressed: () => _setChecked(true),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                    backgroundColor: RiderColors.warn,
+                    foregroundColor: Colors.black,
+                  ),
+                  icon: const Icon(Icons.check_box, size: 26),
+                  label: const Text('Load checked'),
+                ),
+        ],
+      ]),
     );
   }
 }

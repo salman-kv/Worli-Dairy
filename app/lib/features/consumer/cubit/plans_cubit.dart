@@ -15,6 +15,7 @@ import '../../../repositories/auth_repository.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../../../repositories/customer_repository.dart';
 import 'actions.dart';
+import 'sub_filters.dart';
 
 /// Catalogue, subscriptions and one-time add-ons.
 class PlansState extends Equatable {
@@ -77,7 +78,8 @@ class PlansState extends Equatable {
     return null;
   }
 
-  List<Subscription> get activeSubs => [for (final s in subs) if (s.active) s];
+  /// Subscriptions that have not ended (a cancelled one stays until its last delivery).
+  List<Subscription> get activeSubs => liveSubs(subs, IstTime.todayId(now));
 
   /// Add-ons that have not been delivered yet.
   List<AddOn> get upcomingAddOns => [for (final a in addOns) if (a.day.compareTo(IstTime.todayId(now)) > 0) a];
@@ -175,7 +177,7 @@ class PlansCubit extends Cubit<PlansState> {
   Future<String?> undoQtyChange(Subscription s) =>
       guard(() => _repo.undoQtyChange(s, DateTime.now(), state.settings));
 
-  Future<String?> cancel(Subscription s) => guard(() => _repo.cancel(s));
+  Future<String?> cancel(Subscription s) => guard(() => _repo.cancel(s, DateTime.now(), state.settings));
 
   Future<String?> addOn(Product p, int qty) {
     final profile = state.profile;

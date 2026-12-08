@@ -111,12 +111,16 @@ class _AdminShellState extends State<AdminShell> {
   Widget _narrowLayout() {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_sections[_index].label),
+        // Each page prints its own big title, so the bar shows the brand instead.
+        title: const Text('Worli Dairy admin'),
         actions: [IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: 'Log out')],
       ),
       drawer: NavigationDrawer(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) {
+          setState(() => _index = i);
+          Navigator.of(context).pop(); // close the drawer after choosing a section
+        },
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(28, 24, 16, 12),

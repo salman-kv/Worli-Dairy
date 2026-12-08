@@ -52,7 +52,13 @@ class _ConsumerShellState extends State<ConsumerShell> {
       child: Scaffold(
         body: IndexedStack(
           index: _tab,
-          children: const [HomePage(), PlansPage(), WalletPage(), CalendarPage(), ProfilePage()],
+          children: [
+            HomePage(onOpenWallet: () => setState(() => _tab = 2)),
+            const PlansPage(),
+            const WalletPage(),
+            const CalendarPage(),
+            const ProfilePage(),
+          ],
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,

@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/format.dart';
 import '../../../models/delivery.dart';
 import 'rider_style.dart';
+import 'stop_actions.dart';
 
-/// One stop on the route: number, customer, address, instructions, items and
-/// the big action buttons. With [readOnly] (tomorrow's preview) it has no buttons.
+/// One stop on the route: stop number and total, customer, address, a bold
+/// instruction strip, the items and the action buttons. With [readOnly]
+/// (tomorrow's preview) it has no buttons.
 class StopCard extends StatelessWidget {
   final int number;
   final Stop stop;
   final bool readOnly;
   final bool canDeliver; // window still open
-  final String lockedText; // "Locked at 7:00 AM"
   final bool missed; // window closed and not marked: shown as not delivered
   final bool saving;
   final bool unsynced;
@@ -27,7 +29,6 @@ class StopCard extends StatelessWidget {
     required this.stop,
     this.readOnly = false,
     this.canDeliver = true,
-    this.lockedText = '',
     this.missed = false,
     this.saving = false,
     this.unsynced = false,
@@ -44,40 +45,45 @@ class StopCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text('Stop $number', style: RiderText.small.copyWith(color: scheme.primary, fontWeight: FontWeight.w800)),
+            const Spacer(),
+            Text(rupees(stop.total), style: RiderText.tiny.copyWith(color: scheme.onSurfaceVariant)),
+          ]),
+          const SizedBox(height: 4),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
-              child: Text('$number', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(stop.customerName, style: RiderText.title),
+                Text(stop.customerName, style: RiderText.title.copyWith(fontSize: 26), maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
-                Text(stop.address, style: RiderText.body.copyWith(color: scheme.onSurfaceVariant)),
+                Text(stop.address, style: RiderText.body.copyWith(color: scheme.onSurfaceVariant), maxLines: 3, overflow: TextOverflow.ellipsis),
               ]),
             ),
             if (reordering) _arrows(),
           ]),
           if (stop.instructions.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            InfoStrip(icon: Icons.sticky_note_2, text: stop.instructions, color: RiderColors.warn),
+            const SizedBox(height: 10),
+            InfoStrip(icon: Icons.sticky_note_2, text: stop.instructions, color: RiderColors.warn, filled: true),
           ],
-          const SizedBox(height: 12),
-          for (final l in stop.lines)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text('${l.qty} x ${l.name}', style: RiderText.body.copyWith(fontSize: 20)),
-            ),
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final l in stop.lines) _ItemChip(text: '${l.qty} x ${l.name}'),
+          ]),
           if (unsynced) ...[
             const SizedBox(height: 10),
             const InfoStrip(icon: Icons.cloud_upload, text: 'Waiting to sync', color: RiderColors.warn),
           ],
-          if (!readOnly) ..._actions(context),
+          if (!readOnly)
+            StopActions(
+              canDeliver: canDeliver,
+              missed: missed,
+              saving: saving,
+              onNavigate: onNavigate,
+              onDelivered: onDelivered,
+              onNotDelivered: onNotDelivered,
+            ),
         ]),
       ),
     );
@@ -98,48 +104,20 @@ class StopCard extends StatelessWidget {
           icon: const Icon(Icons.keyboard_arrow_down),
         ),
       ]);
+}
 
-  List<Widget> _actions(BuildContext context) {
-    final red = Theme.of(context).colorScheme.error;
-    return [
-      if (missed) ...[
-        const SizedBox(height: 12),
-        InfoStrip(icon: Icons.block, text: 'Not delivered: missed delivery window', color: red),
-      ],
-      const SizedBox(height: 14),
-      OutlinedButton.icon(
-        onPressed: onNavigate,
-        icon: const Icon(Icons.navigation, size: 26),
-        label: const Text('Navigate'),
-      ),
-      const SizedBox(height: 10),
-      Row(children: [
-        Expanded(
-          flex: 2,
-          child: OutlinedButton(
-            onPressed: saving ? null : onNotDelivered,
-            style: OutlinedButton.styleFrom(foregroundColor: red, side: BorderSide(color: red, width: 1.5)),
-            child: const Text('Not delivered', textAlign: TextAlign.center),
-          ),
+/// A compact "2 x Cow Milk 500 ml" chip.
+class _ItemChip extends StatelessWidget {
+  final String text;
+  const _ItemChip({required this.text});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(10),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          flex: 3,
-          child: FilledButton.icon(
-            onPressed: saving || !canDeliver ? null : onDelivered,
-            style: FilledButton.styleFrom(backgroundColor: RiderColors.done, foregroundColor: Colors.black),
-            icon: saving
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3))
-                : const Icon(Icons.check, size: 28),
-            label: const Text('Delivered'),
-          ),
-        ),
-      ]),
-      if (!canDeliver)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(lockedText, style: RiderText.small.copyWith(color: red)),
-        ),
-    ];
-  }
+        child: Text(text, style: RiderText.body),
+      );
 }

@@ -172,3 +172,25 @@ class QtyStepper extends StatelessWidget {
     );
   }
 }
+
+/// A small empty message with an icon, for short lists inside a screen.
+class EmptyHint extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const EmptyHint({super.key, required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.greenLight.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.green),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: const TextStyle(color: AppColors.muted, fontSize: 15, height: 1.35))),
+        ],
+      ),
+    );
+  }
+}

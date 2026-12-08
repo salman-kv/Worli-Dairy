@@ -15,8 +15,10 @@ class Subscription {
   final int? newQty; // quantity change waiting to start
   final String? newQtyFrom; // day the new quantity starts
   final bool active;
+  final String? endDay; // last delivery day after the customer cancelled
 
   const Subscription({
+    this.endDay,
     required this.id,
     required this.customerId,
     required this.productId,
@@ -47,9 +49,14 @@ class Subscription {
         newQty: m['newQty'],
         newQtyFrom: m['newQtyFrom'],
         active: m['active'] ?? true,
+        endDay: m['endDay'],
       );
 
+  /// True once the cancellation date has passed (nothing is left to deliver).
+  bool endedBefore(String day) => endDay != null && endDay!.compareTo(day) < 0;
+
   Map<String, dynamic> toMap() => {
+        'endDay': endDay,
         'customerId': customerId,
         'productId': productId,
         'qty': qty,

@@ -10,6 +10,7 @@ import '../../auth/bloc/auth_bloc.dart';
 import '../cubit/profile_cubit.dart';
 import 'common.dart';
 import 'complaint_sheet.dart';
+import 'profile_stats.dart';
 
 /// Profile tab: details, delivery instructions, complaints, logout.
 class ProfilePage extends StatefulWidget {
@@ -94,6 +95,8 @@ class _ProfilePageState extends State<ProfilePage> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
             _details(state),
+            const SizedBox(height: 16),
+            ProfileStats(state: state),
             const SectionTitle('Delivery instructions'),
             _instructionsBox(),
             SectionTitle('Complaints', trailing: TextButton.icon(
@@ -102,7 +105,7 @@ class _ProfilePageState extends State<ProfilePage> {
               label: const Text('Raise'),
             )),
             if (state.complaints.isEmpty)
-              const Text('No complaints. If something is wrong with a delivery, tell us here.', style: TextStyle(color: AppColors.muted))
+              const EmptyHint(icon: Icons.sentiment_satisfied_alt, text: 'No complaints. If something is wrong with a delivery, tap Raise and tell us.')
             else
               for (final c in state.complaints) _complaintTile(c),
             const SizedBox(height: 24),

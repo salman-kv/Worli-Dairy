@@ -89,6 +89,13 @@ void main() {
       expect(ScheduleRules.qtyOn(s, '2026-12-13'), 1);
     });
 
+    test('a cancelled subscription stops after its last day', () {
+      final base = sub();
+      final s = Subscription.fromMap('s1', {...base.toMap(), 'endDay': '2026-12-09'});
+      expect(ScheduleRules.qtyOn(s, '2026-12-09'), 1); // already packed, still delivered
+      expect(ScheduleRules.qtyOn(s, '2026-12-10'), 0);
+    });
+
     test('a quantity change starts on its own day', () {
       final s = sub(qty: 1, newQty: 2, newQtyFrom: '2026-12-10');
       expect(ScheduleRules.qtyOn(s, '2026-12-09'), 1);

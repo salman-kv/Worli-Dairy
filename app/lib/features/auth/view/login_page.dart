@@ -108,7 +108,7 @@ class _LoginPageState extends State<LoginPage> {
                       if (_otpStep)
                         TextButton(onPressed: () => setState(() => _otpStep = false), child: const Text('Change number')),
                       const SizedBox(height: 28),
-                      const Text('Demo accounts', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+                      const Text('Demo accounts (tap to sign in)', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -117,12 +117,18 @@ class _LoginPageState extends State<LoginPage> {
                           for (final (label, phone) in _demoAccounts)
                             ActionChip(
                               label: Text(label),
-                              onPressed: () => setState(() {
-                                _phone.text = phone;
-                                _phoneError = null;
-                                _otpStep = true;
-                                _otp.text = AuthRepository.mockOtp;
-                              }),
+                              onPressed: busy
+                                  ? null
+                                  : () {
+                                      // One tap: fill in the demo phone and OTP and sign in.
+                                      setState(() {
+                                        _phone.text = phone;
+                                        _phoneError = null;
+                                        _otpStep = true;
+                                        _otp.text = AuthRepository.mockOtp;
+                                      });
+                                      _verify();
+                                    },
                             ),
                         ],
                       ),

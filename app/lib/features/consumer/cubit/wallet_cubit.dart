@@ -8,6 +8,7 @@ import '../../../core/ist_time.dart';
 import '../../../core/offer_rules.dart';
 import '../../../core/schedule_rules.dart';
 import '../../../core/wallet_rules.dart';
+import '../../../models/delivery.dart';
 import '../../../models/money.dart';
 import '../../../models/product.dart';
 import '../../../models/profile.dart';
@@ -16,6 +17,8 @@ import '../../../repositories/auth_repository.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../../../repositories/customer_repository.dart';
 import 'actions.dart';
+import 'statement_groups.dart';
+import 'sub_filters.dart';
 
 /// Balance, offers and the statement (all activity, or one month).
 class WalletState extends Equatable {
@@ -29,6 +32,8 @@ class WalletState extends Equatable {
   final Map<String, int> usage;
   final bool monthly; // false = all activity, true = one month
   final DateTime month; // first day of the month shown (IST, UTC-flagged)
+  final List<Delivery> deliveries; // used to name the items on delivery lines
+  final int rechargeCount; // goes up after each successful recharge (the page scrolls to the top)
 
   const WalletState({
     this.loading = true,
@@ -41,6 +46,8 @@ class WalletState extends Equatable {
     this.usage = const {},
     this.monthly = false,
     required this.month,
+    this.deliveries = const [],
+    this.rechargeCount = 0,
   });
 
   WalletState copyWith({
@@ -54,6 +61,8 @@ class WalletState extends Equatable {
     Map<String, int>? usage,
     bool? monthly,
     DateTime? month,
+    List<Delivery>? deliveries,
+    int? rechargeCount,
   }) =>
       WalletState(
         loading: loading ?? this.loading,
@@ -66,10 +75,13 @@ class WalletState extends Equatable {
         usage: usage ?? this.usage,
         monthly: monthly ?? this.monthly,
         month: month ?? this.month,
+        deliveries: deliveries ?? this.deliveries,
+        rechargeCount: rechargeCount ?? this.rechargeCount,
       );
 
   int get balance => profile?.balance ?? 0;
-  double get costPerDay => ScheduleRules.costPerDay(subs, products);
+  String get today => IstTime.todayId(DateTime.now());
+  double get costPerDay => ScheduleRules.costPerDay(ongoingSubs(subs, today), products);
   bool get lowBalance => profile != null && WalletRules.isLow(balance, costPerDay);
   int get daysCovered => WalletRules.daysCovered(balance, costPerDay);
 
@@ -85,9 +97,23 @@ class WalletState extends Equatable {
   int get totalIn => visible.where((e) => e.amount > 0).fold(0, (sum, e) => sum + e.amount);
   int get totalOut => visible.where((e) => e.amount < 0).fold(0, (sum, e) => sum - e.amount);
 
-  /// All the money offers and rewards have given this customer.
-  int get totalSaved =>
-      ledger.where((e) => (e.type == LedgerType.offer || e.type == LedgerType.reward) && e.amount > 0).fold(0, (sum, e) => sum + e.amount);
+  /// All the money offers, rewards and refunds have given this customer.
+  int get totalSaved => ledger
+      .where((e) => (e.type == LedgerType.offer || e.type == LedgerType.reward || e.type == LedgerType.refund) && e.amount > 0)
+      .fold(0, (sum, e) => sum + e.amount);
+
+  /// The visible lines grouped under day headers.
+  List<StatementGroup> get groups => groupByDay(visible);
+
+  /// Product names for a delivery line, like "Cow Milk 500 ml", or null if unknown.
+  String? itemsFor(LedgerEntry e) {
+    if (e.type != LedgerType.delivery) return null;
+    final day = dayInNote(e.note);
+    for (final d in deliveries) {
+      if (d.day == day && d.lines.isNotEmpty) return d.lines.map((l) => l.name).join(', ');
+    }
+    return null;
+  }
 
   /// Best recharge offer for [amount], or null.
   Offer? bestOffer(int amount, DateTime now) => OfferRules.bestRechargeOffer(
@@ -101,7 +127,7 @@ class WalletState extends Equatable {
   static bool _sameMonth(DateTime a, DateTime b) => a.year == b.year && a.month == b.month;
 
   @override
-  List<Object?> get props => [loading, error, profile, ledger, subs, products, offers, usage, monthly, month];
+  List<Object?> get props => [loading, error, profile, ledger, subs, products, offers, usage, monthly, month, deliveries, rechargeCount];
 }
 
 /// Controller for the Wallet tab. Recharges go through the payment gateway.
@@ -116,15 +142,16 @@ class WalletCubit extends Cubit<WalletState> {
     required String phone,
   })  : _repo = customer,
         super(WalletState(month: _thisMonth())) {
-    _sub = Rx.combineLatest6(
+    _sub = Rx.combineLatest7(
       auth.watchProfile(phone),
       customer.watchLedger(phone),
       customer.watchSubscriptions(phone),
       catalog.watchProducts(),
       catalog.watchOffers(),
       customer.watchOfferUsage(phone),
+      customer.watchDeliveries(phone),
       (Profile p, List<LedgerEntry> ledger, List<Subscription> subs, List<Product> products, List<Offer> offers,
-              Map<String, int> usage) =>
+              Map<String, int> usage, List<Delivery> deliveries) =>
           state.copyWith(
             loading: false,
             profile: p,
@@ -133,6 +160,7 @@ class WalletCubit extends Cubit<WalletState> {
             products: {for (final x in products) x.id: x},
             offers: offers,
             usage: usage,
+            deliveries: deliveries,
           ),
     ).listen(
       emit,
@@ -158,7 +186,9 @@ class WalletCubit extends Cubit<WalletState> {
     if (profile == null) return networkError;
     try {
       final result = await _repo.recharge(customer: profile, amount: amount, method: method, offer: offer);
-      return result.success ? null : (result.message.isEmpty ? 'Payment failed. Please try again.' : result.message);
+      if (!result.success) return result.message.isEmpty ? 'Payment failed. Please try again.' : result.message;
+      emit(state.copyWith(rechargeCount: state.rechargeCount + 1, error: state.error));
+      return null;
     } catch (_) {
       return networkError;
     }

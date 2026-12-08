@@ -19,6 +19,8 @@ import '../../../repositories/auth_repository.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../../../repositories/customer_repository.dart';
 import 'actions.dart';
+import 'sub_filters.dart';
+import 'today_status.dart';
 
 /// Everything the home screen shows, plus small calculations on it.
 class HomeState extends Equatable {
@@ -34,7 +36,6 @@ class HomeState extends Equatable {
   final Map<String, int> usage;
   final DairySettings settings;
   final DateTime now;
-  final bool deliveredDismissed;
 
   const HomeState({
     this.loading = true,
@@ -49,7 +50,6 @@ class HomeState extends Equatable {
     this.usage = const {},
     this.settings = const DairySettings(),
     required this.now,
-    this.deliveredDismissed = false,
   });
 
   HomeState copyWith({
@@ -65,7 +65,6 @@ class HomeState extends Equatable {
     Map<String, int>? usage,
     DairySettings? settings,
     DateTime? now,
-    bool? deliveredDismissed,
   }) =>
       HomeState(
         loading: loading ?? this.loading,
@@ -80,28 +79,50 @@ class HomeState extends Equatable {
         usage: usage ?? this.usage,
         settings: settings ?? this.settings,
         now: now ?? this.now,
-        deliveredDismissed: deliveredDismissed ?? this.deliveredDismissed,
       );
 
   // ---- calculations ----
 
-  List<Subscription> get activeSubs => [for (final s in subs) if (s.active) s];
   String get today => IstTime.todayId(now);
   String get tomorrow => IstTime.tomorrowId(now);
 
-  /// What will be delivered tomorrow (skips, pauses and add-ons included).
-  List<OrderLine> get tomorrowLines =>
-      ScheduleRules.linesFor(subs: activeSubs, addOns: addOns, products: products, day: tomorrow);
+  /// Subscriptions that have not ended (a cancelled one stays until its last delivery).
+  List<Subscription> get activeSubs => liveSubs(subs, today);
 
-  /// Tomorrow's bill. A customer on a trial offer pays the trial price.
-  int get tomorrowTotal {
-    final bill = WalletRules.billFor(tomorrowLines);
+  /// What will be delivered on [day] (skips, pauses and add-ons included).
+  List<OrderLine> linesOn(String day) =>
+      ScheduleRules.linesFor(subs: activeSubs, addOns: addOns, products: products, day: day);
+
+  List<OrderLine> get tomorrowLines => linesOn(tomorrow);
+
+  /// The bill for [lines] on [day]. A customer on a trial offer pays the trial price.
+  int _billOn(String day, List<OrderLine> lines) {
+    final bill = WalletRules.billFor(lines);
     final p = profile;
-    if (p != null && p.inTrial(tomorrow) && p.trialDayPrice < bill) return p.trialDayPrice;
+    if (p != null && p.inTrial(day) && p.trialDayPrice < bill) return p.trialDayPrice;
     return bill;
   }
 
-  double get costPerDay => ScheduleRules.costPerDay(subs, products);
+  int get tomorrowTotal => _billOn(tomorrow, tomorrowLines);
+
+  /// Today's delivery: delivered, not delivered, on its way, or nothing.
+  TodayInfo get todayStatus {
+    Delivery? record;
+    for (final d in deliveries) {
+      if (d.day == today) record = d;
+    }
+    final planned = linesOn(today);
+    return todayInfo(
+      today: today,
+      now: now,
+      settings: settings,
+      record: record,
+      planned: planned,
+      plannedTotal: _billOn(today, planned),
+    );
+  }
+
+  double get costPerDay => ScheduleRules.costPerDay(ongoingSubs(subs, today), products);
   bool get lowBalance => profile != null && WalletRules.isLow(profile!.balance, costPerDay);
   int get daysCovered => WalletRules.daysCovered(profile?.balance ?? 0, costPerDay);
 
@@ -115,7 +136,11 @@ class HomeState extends Equatable {
 
   List<int> get unclaimed => StreakRules.unclaimed(streak, claimed);
 
-  List<Offer> get liveOffers => [for (final o in offers) if (OfferRules.isLive(o, today)) o];
+  /// Offers that are live today and that this customer can still use.
+  List<Offer> get usableOffers => [
+        for (final o in offers)
+          if (OfferRules.canUse(o, today: today, timesUsed: usage[o.id] ?? 0, isNewCustomer: subs.isEmpty)) o,
+      ];
 
   /// A trial offer this customer can still join (new customers only).
   Offer? get trialOffer {
@@ -125,17 +150,9 @@ class HomeState extends Equatable {
     return null;
   }
 
-  /// Today's record when the rider has delivered it.
-  Delivery? get deliveredToday {
-    for (final d in deliveries) {
-      if (d.day == today && d.status == DeliveryStatus.delivered) return d;
-    }
-    return null;
-  }
-
   @override
   List<Object?> get props =>
-      [loading, error, profile, subs, addOns, products, ledger, deliveries, offers, usage, settings, now, deliveredDismissed];
+      [loading, error, profile, subs, addOns, products, ledger, deliveries, offers, usage, settings, now];
 }
 
 /// Controller for the home screen. Watches the live data and runs quick actions.
@@ -197,8 +214,6 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<String?> claimReward(int milestone) => guard(() => _customer.claimReward(_phone, milestone));
-
-  void dismissDelivered() => emit(state.copyWith(deliveredDismissed: true, error: state.error));
 
   @override
   Future<void> close() {

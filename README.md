@@ -12,7 +12,7 @@ A daily milk subscription app with three roles: **Consumer**, **Rider** and **Ad
 | Rider | Second route | `9100000002` |
 | Admin | Full access | `9200000001` |
 
-Any other valid 10-digit number creates a new consumer account.
+On the login screen, the "Demo accounts" chips sign you in with one tap. Any other valid 10-digit number creates a new consumer account.
 
 **Links:** Web app (all three roles, admin panel included): https://worli-dairy-173f5.web.app · APK: _to add_ · Screen recording: _to add_
 

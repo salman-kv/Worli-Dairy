@@ -146,7 +146,13 @@ class CustomerRepository {
     return db.subscriptions.doc(s.id).update({'newQty': qty, 'newQtyFrom': from});
   }
 
-  Future<void> cancel(Subscription s) => db.subscriptions.doc(s.id).update({'active': false});
+  /// Cancels from the first day still editable. Deliveries already locked
+  /// (tomorrow after the cutoff) are still made, so the dairy's plan holds.
+  Future<void> cancel(Subscription s, DateTime now, DairySettings settings) {
+    final first = OrderRules.firstEditableDay(now, settings);
+    final lastDay = IstTime.dayId(IstTime.addDays(first, -1));
+    return db.subscriptions.doc(s.id).update({'endDay': lastDay});
+  }
 
   /// One extra item for the first day still editable (tomorrow before the cutoff).
   Future<void> addOn(Profile customer, Product p, int qty, DateTime now, DairySettings settings) {

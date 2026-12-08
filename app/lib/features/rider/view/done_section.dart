@@ -5,8 +5,8 @@ import '../../../models/delivery.dart';
 import '../cubit/rider_state.dart';
 import 'rider_style.dart';
 
-/// Collapsed list of stops that are already delivered or marked not delivered,
-/// each with a sync tick.
+/// Stops already delivered or marked not delivered. The header sums them up
+/// ("5 delivered, 1 not delivered"); each stop is one tidy line.
 class DoneSection extends StatefulWidget {
   final RiderState state;
   const DoneSection({super.key, required this.state});
@@ -16,35 +16,47 @@ class DoneSection extends StatefulWidget {
 }
 
 class _DoneSectionState extends State<DoneSection> {
-  bool _open = false;
+  bool _open = true;
 
   @override
   Widget build(BuildContext context) {
     final done = widget.state.doneStops;
     if (done.isEmpty) return const SizedBox.shrink();
+    final delivered = done.where((s) => s.record!.status == DeliveryStatus.delivered).length;
+    final notDelivered = done.length - delivered;
     return Card(
       child: Column(children: [
         InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => setState(() => _open = !_open),
-          child: SizedBox(
-            height: 64,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Row(children: [
-                Expanded(child: Text('Done (${done.length})', style: RiderText.title)),
-                Icon(_open ? Icons.expand_less : Icons.expand_more, size: 32),
+                Expanded(child: Text('$delivered delivered, $notDelivered not delivered', style: RiderText.body)),
+                Icon(_open ? Icons.expand_less : Icons.expand_more, size: 30),
               ]),
             ),
           ),
         ),
-        if (_open)
-          for (final stop in done) _DoneTile(stop: stop, unsynced: widget.state.isUnsynced(stop)),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Column(children: [
+                  for (final stop in done) _DoneTile(stop: stop, unsynced: widget.state.isUnsynced(stop)),
+                  const SizedBox(height: 6),
+                ]),
+        ),
       ]),
     );
   }
 }
 
+/// One finished stop: status icon, name, time and a sync tick. A second small
+/// line only appears when there is something to say (reason, bottles, waiting).
 class _DoneTile extends StatelessWidget {
   final Stop stop;
   final bool unsynced;
@@ -56,28 +68,36 @@ class _DoneTile extends StatelessWidget {
     final delivered = record.status == DeliveryStatus.delivered;
     final color = delivered ? RiderColors.done : Theme.of(context).colorScheme.error;
     final time = record.clientAt == null ? '' : prettyTime(record.clientAt!).split(', ').last;
-    final detail = delivered
-        ? 'Delivered $time${record.bottlesCollected > 0 ? ', ${record.bottlesCollected} bottles back' : ''}'
-        : 'Not delivered: ${record.reason}';
+    final note = [
+      if (!delivered) record.reason,
+      if (delivered && record.bottlesCollected > 0) '${record.bottlesCollected} bottles back',
+      if (unsynced) 'Waiting to sync',
+    ].join(', ');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      child: Row(children: [
-        Icon(delivered ? Icons.check_circle : Icons.cancel, color: color, size: 30),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(stop.customerName, style: RiderText.body),
-            Text(detail, style: RiderText.small.copyWith(color: color)),
-          ]),
-        ),
-        const SizedBox(width: 8),
-        unsynced
-            ? const Column(children: [
-                Icon(Icons.cloud_upload, color: RiderColors.warn),
-                Text('Waiting\nto sync', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: RiderColors.warn)),
-              ])
-            : const Icon(Icons.done_all, color: RiderColors.done),
-      ]),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(children: [
+          Icon(delivered ? Icons.check_circle : Icons.cancel, color: color, size: 26),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(stop.customerName, style: RiderText.body, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (note.isNotEmpty)
+                Text(note, style: RiderText.tiny.copyWith(color: unsynced ? RiderColors.warn : color), maxLines: 2),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text(time, style: RiderText.tiny),
+          const SizedBox(width: 8),
+          Icon(
+            unsynced ? Icons.cloud_upload : Icons.done_all,
+            size: 22,
+            color: unsynced ? RiderColors.warn : RiderColors.done,
+            semanticLabel: unsynced ? 'Waiting to sync' : 'Synced',
+          ),
+        ]),
+      ),
     );
   }
 }

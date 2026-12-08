@@ -4,18 +4,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/theme.dart';
+import '../../../models/delivery.dart';
 import '../../../models/money.dart';
 import '../cubit/home_cubit.dart';
+import '../cubit/profile_cubit.dart';
 import '../cutoff_text.dart';
 import 'common.dart';
+import 'complaint_sheet.dart';
 import 'create_subscription_page.dart';
 import 'home_cards.dart';
+import 'home_wallet_card.dart';
+import 'offer_cards.dart';
 import 'recharge_sheet.dart';
 import 'skip_flow.dart';
+import 'streak_card.dart';
+import 'today_card.dart';
 
-/// Home tab: cutoff notice, tomorrow's delivery, wallet warning, streak, offers.
+/// Home tab: wallet, today, tomorrow, streak and offers.
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  /// Switches the app to the Wallet tab (the shell owns the tabs).
+  final VoidCallback onOpenWallet;
+  const HomePage({super.key, required this.onOpenWallet});
 
   @override
   Widget build(BuildContext context) {
@@ -35,66 +44,88 @@ class HomePage extends StatelessWidget {
   Widget _content(BuildContext context, HomeState state) {
     final cubit = context.read<HomeCubit>();
     final hasPlan = state.activeSubs.isNotEmpty;
-    final delivered = state.deliveredToday;
     final trial = state.trialOffer;
-    final offers = state.liveOffers;
+    // A new customer sees the trial offer in the welcome card, so keep it out of the strip.
+    final offers = [for (final o in state.usableOffers) if (hasPlan || o.id != trial?.id) o];
+    final today = state.todayStatus;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         Text('${_greeting(state.now)}, ${state.profile!.name}',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: 14),
-        if (delivered != null && !state.deliveredDismissed) ...[
-          DeliveredCard(delivery: delivered, onDismiss: cubit.dismissDelivered),
-          const SizedBox(height: 12),
-        ],
-        CutoffBanner(now: state.now, settings: state.settings),
-        const SizedBox(height: 12),
-        if (!hasPlan) _noPlan(context, trial) else ...[
+        const SizedBox(height: 16),
+        HomeWalletCard(state: state, onRecharge: () => _recharge(context)),
+        const SizedBox(height: 16),
+        if (!hasPlan)
+          _welcome(context, trial)
+        else ...[
+          TodayCard(info: today, settings: state.settings, onComplain: () => _complain(context)),
+          const SizedBox(height: 16),
           TomorrowCard(
             state: state,
             onSkip: () => skipTomorrowFlow(context, now: DateTime.now(), settings: state.settings, skip: cubit.skipDay),
             onAddOne: () => _addOne(context, state),
           ),
-          if (state.lowBalance) ...[
-            const SizedBox(height: 12),
-            LowBalanceBanner(daysCovered: state.daysCovered, onRecharge: () => showRechargeSheet(context)),
-          ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           StreakCard(state: state, onClaim: (m) => _claim(context, m)),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           BottlesCard(due: state.profile!.bottlesDue),
         ],
         if (offers.isNotEmpty) ...[
           const SectionTitle('Offers for you'),
-          OffersStrip(offers: offers),
+          OffersStrip(offers: offers, onTap: (o) => _openOffer(context, o)),
         ],
       ],
     );
   }
 
-  /// A new account: friendly empty state and the trial offer.
-  Widget _noPlan(BuildContext context, Offer? trial) {
+  /// A new account: a friendly welcome, one big button and the trial offer.
+  Widget _welcome(BuildContext context, Offer? trial) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             EmptyState(
               icon: Icons.water_drop_outlined,
-              title: 'Fresh milk, every morning',
-              text: 'You have no subscription yet. Start one and we deliver between 5 and 7 AM, in glass bottles.',
-              buttonLabel: 'Start a subscription',
+              title: 'Welcome to Worli Dairy',
+              text: 'Fresh milk in glass bottles, at your door between 5 and 7 AM. Start a subscription and we take care of the rest.',
+              buttonLabel: 'Start your first subscription',
               onPressed: () => CreateSubscriptionPage.open(context),
             ),
             if (trial != null)
-              InfoBanner(icon: Icons.local_offer, color: AppColors.gold, background: AppColors.goldLight, text: trialOfferText(trial)),
+              InfoBanner(
+                icon: Icons.local_offer,
+                color: AppColors.gold,
+                background: AppColors.goldLight,
+                text: trialOfferText(trial),
+                actionLabel: 'Use this offer',
+                onAction: () => CreateSubscriptionPage.open(context),
+              ),
           ],
         ),
       ),
     );
   }
+
+  /// Opens the Wallet tab and the recharge sheet on top of it.
+  void _recharge(BuildContext context, {int? amount}) {
+    onOpenWallet();
+    showRechargeSheet(context, amount: amount);
+  }
+
+  /// A recharge offer opens the recharge sheet with its minimum amount. The trial offer opens Create subscription.
+  void _openOffer(BuildContext context, Offer offer) {
+    if (offer.type == OfferType.trialPrice) {
+      CreateSubscriptionPage.open(context);
+    } else {
+      _recharge(context, amount: offer.minRecharge);
+    }
+  }
+
+  void _complain(BuildContext context) =>
+      showComplaintSheet(context, context.read<ProfileCubit>(), type: ComplaintType.missed);
 
   Future<void> _addOne(BuildContext context, HomeState state) async {
     final lines = state.tomorrowLines;

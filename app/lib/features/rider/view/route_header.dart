@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/format.dart';
 import '../cubit/rider_state.dart';
 import 'rider_style.dart';
 
-/// Top of the route: Today / Tomorrow switch, offline banner, counts and the
-/// lockout countdown.
+/// Sticky top of the route, kept slim so the first stop is visible:
+/// the Today / Tomorrow switch, one row of small chips (counts and the
+/// lockout countdown) and, only when needed, a thin offline bar.
 class RouteHeader extends StatelessWidget {
   final RiderState state;
   final ValueChanged<bool> onSelectTomorrow;
@@ -14,76 +14,76 @@ class RouteHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Column(children: [
         SegmentedButton<bool>(
           showSelectedIcon: false,
-          style: SegmentedButton.styleFrom(minimumSize: const Size.fromHeight(52), textStyle: RiderText.body),
-          segments: [
-            ButtonSegment(value: false, label: Text('Today ${prettyDay(state.day).split(',').first}')),
-            ButtonSegment(value: true, label: Text('Tomorrow ${prettyDay(state.tomorrow).split(',').first}')),
+          style: SegmentedButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: RiderText.body),
+          segments: const [
+            ButtonSegment(value: false, label: Text('Today')),
+            ButtonSegment(value: true, label: Text('Tomorrow')),
           ],
           selected: {state.showTomorrow},
           onSelectionChanged: (s) => onSelectTomorrow(s.first),
         ),
         const SizedBox(height: 8),
+        Align(alignment: Alignment.centerLeft, child: state.showTomorrow ? _tomorrow() : _today(context)),
         if (state.unsyncedIds.isNotEmpty) ...[
-          InfoStrip(
-            icon: Icons.cloud_off,
-            text: '${state.unsyncedIds.length} waiting to sync. Saved offline, will sync automatically.',
-            color: RiderColors.warn,
-          ),
           const SizedBox(height: 8),
+          OfflineBar(count: state.unsyncedIds.length),
         ],
-        state.showTomorrow ? _tomorrow() : _today(context),
       ]),
     );
   }
 
-  Widget _tomorrow() => InfoStrip(
+  Widget _tomorrow() => Pill(
         icon: state.tomorrowEditable ? Icons.edit_calendar : Icons.lock,
         text: state.tomorrowText,
-        color: state.tomorrowEditable ? RiderColors.warn : RiderColors.done,
+        color: state.tomorrowEditable ? RiderColors.warn : RiderColors.calm,
       );
 
   Widget _today(BuildContext context) {
     final red = Theme.of(context).colorScheme.error;
-    final countdownColor = !state.windowOpen || state.urgent ? red : RiderColors.warn;
-    return Column(children: [
-      Row(children: [
-        _Count(label: 'Pending', value: state.pendingCount, color: Colors.white),
-        _Count(label: 'Delivered', value: state.deliveredCount, color: RiderColors.done),
-        _Count(label: 'Not delivered', value: state.notDeliveredCount, color: red),
-      ]),
-      const SizedBox(height: 8),
-      InfoStrip(
-        icon: state.windowOpen ? Icons.timer : Icons.lock_clock,
-        text: state.windowText,
-        color: countdownColor,
-      ),
-      if (state.finishedBeforeLockout) ...[
-        const SizedBox(height: 8),
-        InfoStrip(
-          icon: Icons.emoji_events,
-          text: 'Route finished before lockout (${prettyTime(state.finishedAt!).split(', ').last})',
-          color: RiderColors.done,
+    final missed = state.notDeliveredCount;
+    final Color clockColor = !state.windowOpen ? RiderColors.calm : (state.urgent ? red : RiderColors.warn);
+    return Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Pill(text: '${state.pendingCount} pending', color: Colors.white),
+      Pill(text: '${state.deliveredCount} done', color: RiderColors.done),
+      Pill(text: '$missed missed', color: missed > 0 ? red : RiderColors.calm),
+      Semantics(
+        label: state.windowText,
+        child: Pill(
+          icon: state.windowOpen ? Icons.timer : Icons.lock_clock,
+          text: state.countdownText,
+          color: clockColor,
         ),
-      ],
+      ),
     ]);
   }
 }
 
-class _Count extends StatelessWidget {
-  final String label;
-  final int value;
-  final Color color;
-  const _Count({required this.label, required this.value, required this.color});
+/// Slim amber bar shown while some deliveries are saved on the phone only.
+class OfflineBar extends StatelessWidget {
+  final int count;
+  const OfflineBar({super.key, required this.count});
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: Column(children: [
-          Text('$value', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: color)),
-          Text(label, style: RiderText.small),
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: RiderColors.warn.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(children: [
+          const Icon(Icons.cloud_off, size: 18, color: RiderColors.warn),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$count saved offline, will sync automatically',
+              style: RiderText.tiny.copyWith(color: RiderColors.warn, fontWeight: FontWeight.w700),
+            ),
+          ),
         ]),
       );
 }

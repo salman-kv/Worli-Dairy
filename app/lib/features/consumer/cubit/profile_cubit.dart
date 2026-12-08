@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../../core/ist_time.dart';
+import '../../../core/streak_rules.dart';
 import '../../../models/delivery.dart';
 import '../../../models/profile.dart';
 import '../../../repositories/auth_repository.dart';
@@ -15,12 +16,16 @@ import 'actions.dart';
 class ProfileState extends Equatable {
   final Profile profile;
   final List<Complaint> complaints; // newest first
+  final List<Delivery> deliveries; // newest first, for the stats row
   final String? error;
 
-  const ProfileState({required this.profile, this.complaints = const [], this.error});
+  const ProfileState({required this.profile, this.complaints = const [], this.deliveries = const [], this.error});
+
+  int get streak => StreakRules.current(deliveries);
+  int get totalDeliveries => deliveries.where((d) => d.status == DeliveryStatus.delivered).length;
 
   @override
-  List<Object?> get props => [profile, complaints, error];
+  List<Object?> get props => [profile, complaints, deliveries, error];
 }
 
 /// Controller for the Profile tab: details, delivery instructions, complaints.
@@ -33,13 +38,19 @@ class ProfileCubit extends Cubit<ProfileState> {
       : _auth = auth,
         _customer = customer,
         super(ProfileState(profile: initial)) {
-    _sub = Rx.combineLatest2(
+    _sub = Rx.combineLatest3(
       auth.watchProfile(initial.phone),
       customer.watchComplaints(initial.phone),
-      (Profile p, List<Complaint> c) => ProfileState(profile: p, complaints: c),
+      customer.watchDeliveries(initial.phone),
+      (Profile p, List<Complaint> c, List<Delivery> d) => ProfileState(profile: p, complaints: c, deliveries: d),
     ).listen(
       emit,
-      onError: (_) => emit(ProfileState(profile: state.profile, complaints: state.complaints, error: 'Could not refresh. Check your connection.')),
+      onError: (_) => emit(ProfileState(
+        profile: state.profile,
+        complaints: state.complaints,
+        deliveries: state.deliveries,
+        error: 'Could not refresh. Check your connection.',
+      )),
     );
   }
 

@@ -65,20 +65,35 @@ class _RouteScreenState extends State<RouteScreen> with WidgetsBindingObserver {
       },
       child: Scaffold(
         appBar: AppBar(
-          toolbarHeight: 72,
+          toolbarHeight: 60,
+          titleSpacing: 16,
           title: BlocBuilder<RiderCubit, RiderState>(
             buildWhen: (a, b) => a.day != b.day,
             builder: (context, state) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.profile.name, style: RiderText.title),
-              Text(prettyDay(state.day), style: RiderText.small),
+              Text(widget.profile.name, style: RiderText.title.copyWith(fontSize: 20), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(prettyDay(state.day), style: RiderText.tiny, maxLines: 1),
             ]),
           ),
           actions: [
+            // Performance chip lives in the top row so it costs no extra height.
+            BlocBuilder<RiderCubit, RiderState>(
+              buildWhen: (a, b) => a.finishedBeforeLockout != b.finishedBeforeLockout || a.finishedAt != b.finishedAt,
+              builder: (context, state) => state.finishedBeforeLockout
+                  ? Tooltip(
+                      message: 'Route finished before lockout',
+                      child: Pill(
+                        icon: Icons.emoji_events,
+                        text: prettyTime(state.finishedAt!).split(', ').last,
+                        color: RiderColors.done,
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             IconButton(
               onPressed: _confirmLogout,
               tooltip: 'Log out',
-              iconSize: 30,
-              constraints: const BoxConstraints.tightFor(width: 60, height: 60),
+              iconSize: 28,
+              constraints: const BoxConstraints.tightFor(width: 56, height: 56),
               icon: const Icon(Icons.logout),
             ),
           ],

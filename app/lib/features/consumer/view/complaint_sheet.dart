@@ -10,19 +10,20 @@ import '../cubit/profile_cubit.dart';
 import 'common.dart';
 
 /// Opens the "raise a complaint" sheet.
-void showComplaintSheet(BuildContext context, ProfileCubit cubit) {
+void showComplaintSheet(BuildContext context, ProfileCubit cubit, {ComplaintType type = ComplaintType.spoilt}) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _ComplaintSheet(cubit: cubit),
+    builder: (_) => _ComplaintSheet(cubit: cubit, initialType: type),
   );
 }
 
 /// Type (spoilt, leaked, missed), day, a note and an optional photo.
 class _ComplaintSheet extends StatefulWidget {
   final ProfileCubit cubit;
-  const _ComplaintSheet({required this.cubit});
+  final ComplaintType initialType;
+  const _ComplaintSheet({required this.cubit, required this.initialType});
 
   @override
   State<_ComplaintSheet> createState() => _ComplaintSheetState();
@@ -37,7 +38,7 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
 
   final _note = TextEditingController();
   late final List<String> _days = ProfileCubit.recentDays(DateTime.now());
-  ComplaintType _type = ComplaintType.spoilt;
+  late ComplaintType _type = widget.initialType;
   late String _day = _days.first;
   String? _photo; // base64
   bool _busy = false;

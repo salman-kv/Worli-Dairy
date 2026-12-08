@@ -89,12 +89,26 @@ class RiderState extends Equatable {
   bool get urgent => windowOpen && minutesLeft < 15;
   String get lockoutClock => clock(settings.lockoutHour, settings.lockoutMinute);
 
+  /// Short time left, for the small chip: "45m left" or "1h 20m left".
+  String get countdownText {
+    if (!windowOpen) return 'Closed';
+    final m = minutesLeft;
+    return m >= 60 ? '${m ~/ 60}h ${m % 60}m left' : '${m}m left';
+  }
+
+  /// Short sentence, for screen readers.
   String get windowText {
     if (!windowOpen) return 'Window closed';
     final m = minutesLeft;
     final left = m >= 60 ? '${m ~/ 60} h ${m % 60} min' : '$m min';
     return 'Delivery window closes $lockoutClock, $left left';
   }
+
+  /// Calm explanation shown once the window is closed. The time comes from settings.
+  String get closedText => 'Delivery window closed at $lockoutClock. Open stops are marked '
+      'Not delivered (missed window) and customers are not charged.';
+
+  static const closedTip = 'Demo tip: admin can move the lockout time in Settings.';
 
   // ---- tomorrow ----
   bool get tomorrowEditable => OrderRules.canEditDay(now, IstTime.parseDay(tomorrow), settings);
