@@ -57,7 +57,7 @@ class ScheduleRules {
     qtyByProduct.forEach((productId, qty) {
       final p = products[productId];
       if (p != null) {
-        lines.add(OrderLine(productId: productId, name: p.title, qty: qty, price: p.price));
+        lines.add(OrderLine(productId: productId, name: p.title, qty: qty, price: p.price, category: p.category));
       }
     });
     return lines;

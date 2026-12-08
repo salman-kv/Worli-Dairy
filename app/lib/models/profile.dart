@@ -15,7 +15,18 @@ class Profile {
   final String joinedOn; // day id
   final String? referralCode;
 
+  // Trial-price offer the customer joined (empty when none). Copied onto the
+  // profile so the rider's phone can price a stop without extra reads.
+  final String trialOfferId;
+  final int trialDayPrice;
+  final String trialFrom; // first trial day (inclusive)
+  final String trialTo; // last trial day (inclusive)
+
   const Profile({
+    this.trialOfferId = '',
+    this.trialDayPrice = 0,
+    this.trialFrom = '',
+    this.trialTo = '',
     required this.phone,
     required this.name,
     required this.role,
@@ -41,7 +52,15 @@ class Profile {
         bottlesDue: (m['bottlesDue'] ?? 0) as int,
         joinedOn: m['joinedOn'] ?? '',
         referralCode: m['referralCode'],
+        trialOfferId: m['trialOfferId'] ?? '',
+        trialDayPrice: (m['trialDayPrice'] ?? 0) as int,
+        trialFrom: m['trialFrom'] ?? '',
+        trialTo: m['trialTo'] ?? '',
       );
+
+  /// Is [day] inside this customer's trial-offer window?
+  bool inTrial(String day) =>
+      trialOfferId.isNotEmpty && day.compareTo(trialFrom) >= 0 && day.compareTo(trialTo) <= 0;
 
   Map<String, dynamic> toMap() => {
         'name': name,
@@ -54,5 +73,9 @@ class Profile {
         'bottlesDue': bottlesDue,
         'joinedOn': joinedOn,
         if (referralCode != null) 'referralCode': referralCode,
+        'trialOfferId': trialOfferId,
+        'trialDayPrice': trialDayPrice,
+        'trialFrom': trialFrom,
+        'trialTo': trialTo,
       };
 }

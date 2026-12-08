@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+﻿import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/ist_time.dart';
 import '../core/order_rules.dart';
@@ -21,8 +21,9 @@ class OrderLine {
   final String name; // "Cow Milk 500 ml"
   final int qty;
   final int price; // per unit
+  final String category; // milk, curd, ...
 
-  const OrderLine({required this.productId, required this.name, required this.qty, required this.price});
+  const OrderLine({required this.productId, required this.name, required this.qty, required this.price, this.category = ''});
 
   int get total => qty * price;
 
@@ -31,12 +32,13 @@ class OrderLine {
         name: m['name'] ?? '',
         qty: (m['qty'] ?? 0) as int,
         price: (m['price'] ?? 0) as int,
+        category: m['category'] ?? '',
       );
 
-  Map<String, dynamic> toMap() => {'productId': productId, 'name': name, 'qty': qty, 'price': price};
+  Map<String, dynamic> toMap() => {'productId': productId, 'name': name, 'qty': qty, 'price': price, 'category': category};
 }
 
-/// What the rider did at one stop. Document id is "<day>_<customerPhone>",
+/// What the rider did at one stop. Document id is "day_customerPhone",
 /// which is how marking a stop twice (or syncing twice) can never charge twice.
 class Delivery {
   final String id;
@@ -136,6 +138,8 @@ class Stop {
   final int balance;
   final List<OrderLine> lines;
   final Delivery? record; // set once the rider has acted
+  final String trialOfferId; // trial offer that prices this stop, if any
+  final int trialDayPrice;
 
   const Stop({
     required this.day,
@@ -147,6 +151,8 @@ class Stop {
     required this.balance,
     required this.lines,
     this.record,
+    this.trialOfferId = '',
+    this.trialDayPrice = 0,
   });
 
   int get total => lines.fold(0, (sum, l) => sum + l.total);
@@ -201,3 +207,4 @@ class Complaint {
         'refund': refund,
       };
 }
+

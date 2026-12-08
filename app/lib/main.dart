@@ -1,122 +1,95 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+import 'core/theme.dart';
+import 'features/admin/admin_shell.dart';
+import 'features/auth/bloc/auth_bloc.dart';
+import 'features/auth/view/login_page.dart';
+import 'features/consumer/consumer_shell.dart';
+import 'features/rider/rider_shell.dart';
+import 'firebase_options.dart';
+import 'models/profile.dart';
+import 'repositories/admin_repository.dart';
+import 'repositories/auth_repository.dart';
+import 'repositories/catalog_repository.dart';
+import 'repositories/customer_repository.dart';
+import 'repositories/rider_repository.dart';
+import 'repositories/route_repository.dart';
+import 'services.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// Run with --dart-define=USE_EMULATOR=false to use the real Firebase project.
+const useEmulator = bool.fromEnvironment('USE_EMULATOR', defaultValue: true);
+const emulatorHost = String.fromEnvironment('EMULATOR_HOST', defaultValue: 'localhost');
 
-  // This widget is the root of your application.
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  if (useEmulator) {
+    FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
+    await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
   }
+  // Keep a local copy so the rider app works offline. (On Android and iOS this
+  // is already on; the web needs it switched on.)
+  FirebaseFirestore.instance.settings = Settings(
+    persistenceEnabled: !(kIsWeb && useEmulator), // the emulator and web cache clash during development
+  );
+
+  runApp(WorliDairyApp(services: AppServices.create()));
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
+class WorliDairyApp extends StatelessWidget {
+  final AppServices services;
+  const WorliDairyApp({super.key, required this.services});
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AuthRepository>.value(value: services.auth),
+        RepositoryProvider<CatalogRepository>.value(value: services.catalog),
+        RepositoryProvider<CustomerRepository>.value(value: services.customer),
+        RepositoryProvider<RouteRepository>.value(value: services.routes),
+        RepositoryProvider<RiderRepository>.value(value: services.rider),
+        RepositoryProvider<AdminRepository>.value(value: services.admin),
+      ],
+      child: BlocProvider(
+        create: (_) => AuthBloc(services.auth)..add(AppStarted()),
+        child: BlocBuilder<AuthBloc, AuthState>(
+          // Riders get a dark theme; everyone else gets the light one.
+          buildWhen: (a, b) => a.runtimeType != b.runtimeType || (b is LoggedIn && a is LoggedIn && a.profile.role != b.profile.role),
+          builder: (context, state) {
+            final isRider = state is LoggedIn && state.profile.role == Role.rider;
+            return MaterialApp(
+              title: 'Worli Dairy',
+              debugShowCheckedModeBanner: false,
+              theme: isRider ? AppTheme.riderDark() : AppTheme.light(),
+              home: _home(state),
+            );
+          },
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
     );
+  }
+
+  Widget _home(AuthState state) {
+    if (state is LoggedIn) {
+      switch (state.profile.role) {
+        case Role.consumer:
+          return ConsumerShell(profile: state.profile);
+        case Role.rider:
+          return RiderShell(profile: state.profile);
+        case Role.admin:
+          return AdminShell(profile: state.profile);
+      }
+    }
+    if (state is AuthChecking) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    return const LoginPage();
   }
 }
