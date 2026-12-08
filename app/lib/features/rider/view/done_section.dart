@@ -76,7 +76,7 @@ class _DoneTile extends StatelessWidget {
     final time = record.clientAt == null ? '' : prettyTime(record.clientAt!).split(', ').last;
     final note = [
       if (!delivered) record.reason,
-      if (delivered && record.bottlesCollected > 0) '${record.bottlesCollected} bottles back',
+      if (delivered && record.bottlesCollected > 0) '${record.bottlesCollected} ${record.bottlesCollected == 1 ? 'bottle' : 'bottles'} back',
       if (unsynced) 'Waiting to sync',
     ].join(', ');
     return Padding(

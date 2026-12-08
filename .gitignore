@@ -8,3 +8,5 @@ doc/*.json
 *service-account*.json
 app/android/build/
 *.apk
+
+videos/
