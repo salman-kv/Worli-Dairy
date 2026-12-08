@@ -54,7 +54,7 @@ String? productImageAsset(Product p) {
   if (p.category == 'ghee' || name.contains('ghee')) return 'assets/images/p_ghee.jpg';
   if (p.category == 'paneer' || name.contains('paneer')) return 'assets/images/p_paneer.jpg';
   if (p.category == 'milk' && !name.contains('lassi')) {
-    return p.unit.contains('500') ? 'assets/images/p_milk_pasteurised.jpg' : 'assets/images/p_milk_raw.jpg';
+    return 'assets/images/p_milk_pasteurised.jpg';
   }
   return null;
 }

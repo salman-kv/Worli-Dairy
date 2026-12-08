@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../cubit/home_cubit.dart';
 import 'wallet_balance_card.dart';
@@ -36,7 +37,7 @@ class HomeWalletCard extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(rupees(balance), style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w600)),
+                  child: CountUp(value: balance, format: rupees, style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(height: 4),
                 Text(_message(negative, low),

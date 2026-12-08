@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/streak_rules.dart';
 import '../../../core/theme.dart';
 import '../cubit/home_cubit.dart';
@@ -26,22 +27,14 @@ class StreakCard extends StatelessWidget {
               children: [
                 Container(width: 52, height: 52, decoration: BoxDecoration(color: AppColors.goldLight, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.local_fire_department, color: AppColors.gold, size: 30)),
                 const SizedBox(width: 12),
-                Text('$streak', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                CountUp(value: streak, format: (v) => '$v', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, color: AppColors.ink)),
                 const SizedBox(width: 12),
                 const Expanded(child: Text('delivery streak', style: TextStyle(fontSize: 18, color: AppColors.muted))),
               ],
             ),
             const SizedBox(height: 12),
             if (next != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: (streak / next).clamp(0, 1).toDouble(),
-                  minHeight: 10,
-                  backgroundColor: AppColors.tile,
-                  color: AppColors.navy,
-                ),
-              ),
+              AnimatedBar(value: streak / next, color: AppColors.navy, background: AppColors.tile),
               const SizedBox(height: 8),
               Text('${next - streak} more ${next - streak == 1 ? 'delivery' : 'deliveries'} to the $next-day reward '
                   '(${rupees(StreakRules.milestones[next]!)})', style: const TextStyle(fontSize: 16, color: AppColors.ink)),

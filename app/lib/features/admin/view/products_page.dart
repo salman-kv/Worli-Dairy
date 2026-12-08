@@ -7,7 +7,9 @@ import '../../../core/theme.dart';
 import '../../../models/product.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../cubit/products_cubit.dart';
+import 'admin_loading.dart';
 import 'admin_widgets.dart';
+import 'form_checks.dart';
 
 const _categories = ['milk', 'curd', 'paneer', 'ghee', 'butter'];
 
@@ -36,10 +38,20 @@ class ProductsPage extends StatelessWidget {
                   ),
                 ),
                 if (s.products.isEmpty)
-                  const EmptyState(icon: Icons.local_drink_outlined, text: 'No products yet. Tap "Add product".')
+                  const EmptyState(
+                    icon: Icons.local_drink_outlined,
+                    text: 'No products yet.',
+                    hint: 'Tap "Add product" to create the first one.',
+                  )
                 else
-                  for (final p in s.products)
-                    Padding(padding: const EdgeInsets.only(bottom: 10), child: _ProductTile(p, onEdit: () => _edit(context, p))),
+                  for (var i = 0; i < s.products.length; i++)
+                    Staggered(
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _ProductTile(s.products[i], onEdit: () => _edit(context, s.products[i])),
+                      ),
+                    ),
               ],
             );
           },
@@ -65,6 +77,7 @@ class _ProductTile extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
         onTap: onEdit,
+        hoverColor: hoverTint,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         leading: Opacity(
           opacity: p.active ? 1 : 0.5,
@@ -141,13 +154,14 @@ class _ProductDialogState extends State<_ProductDialog> {
 
   @override
   Widget build(BuildContext context) {
-    String? required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
+    String? required(String? v) => FormChecks.name(v, max: 40);
     return AlertDialog(
       title: Text(widget.existing == null ? 'Add product' : 'Edit product'),
       content: SizedBox(
         width: 420,
         child: Form(
           key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -160,10 +174,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                   controller: _price,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Price in rupees', prefixText: '₹ '),
-                  validator: (v) {
-                    final n = int.tryParse((v ?? '').trim());
-                    return (n == null || n <= 0) ? 'Enter a whole number above 0' : null;
-                  },
+                  validator: FormChecks.wholeNumber,
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(

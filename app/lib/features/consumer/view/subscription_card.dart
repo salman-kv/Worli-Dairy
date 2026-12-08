@@ -47,21 +47,27 @@ class SubscriptionCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PlanThumb(product: product),
-                const SizedBox(width: 14),
-                Expanded(child: _titleBlock(name, cancelled, pauseActive)),
-              ],
-            ),
-            if (next != null) StatusRow(icon: Icons.local_shipping_outlined, text: 'Next delivery: ${prettyDay(next)}', color: AppColors.navy, background: AppColors.navyLight),
-            if (!past) ..._pending(context, cancelled, pauseActive, qtyPending, skipped, now, settings, today),
-            if (!past && !cancelled) ..._actions(context, pauseActive, name, now, settings),
-          ],
+        // Status lines appear and disappear (pause, skip, undo), so the card resizes smoothly.
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PlanThumb(product: product),
+                  const SizedBox(width: 14),
+                  Expanded(child: _titleBlock(name, cancelled, pauseActive)),
+                ],
+              ),
+              if (next != null) StatusRow(icon: Icons.local_shipping_outlined, text: 'Next delivery: ${prettyDay(next)}', color: AppColors.navy, background: AppColors.navyLight),
+              if (!past) ..._pending(context, cancelled, pauseActive, qtyPending, skipped, now, settings, today),
+              if (!past && !cancelled) ..._actions(context, pauseActive, name, now, settings),
+            ],
+          ),
         ),
       ),
     );
@@ -153,11 +159,11 @@ class SubscriptionCard extends StatelessWidget {
       const SizedBox(height: 4),
       Row(
         children: [
-          Expanded(child: TextButton(onPressed: () => quantityFlow(context, cubit, sub), child: const Text('Change'))),
+          Expanded(child: TextButton(onPressed: () => quantityFlow(context, cubit, sub), style: TextButton.styleFrom(minimumSize: const Size(0, 48)), child: const Text('Change'))),
           Expanded(
             child: TextButton(
               onPressed: () => cancelFlow(context, cubit, sub, name),
-              style: TextButton.styleFrom(foregroundColor: AppColors.red),
+              style: TextButton.styleFrom(foregroundColor: AppColors.red, minimumSize: const Size(0, 48)),
               child: const Text('Cancel'),
             ),
           ),

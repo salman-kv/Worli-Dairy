@@ -4,6 +4,7 @@ import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
 import '../../../models/money.dart';
 import 'admin_widgets.dart';
+import 'form_checks.dart';
 
 /// Create or edit an offer. Pops with the finished Offer, or null if cancelled.
 class OfferForm extends StatefulWidget {
@@ -55,7 +56,7 @@ class _OfferFormState extends State<OfferForm> {
       } else {
         _end = id;
       }
-      _dateError = null;
+      _dateError = _end.compareTo(_start) < 0 ? 'The end date must be on or after the start date' : null;
     });
   }
 
@@ -88,7 +89,9 @@ class _OfferFormState extends State<OfferForm> {
     );
   }
 
-  String? _positive(String? v) => (int.tryParse((v ?? '').trim()) ?? 0) > 0 ? null : 'Enter a whole number above 0';
+  String? _limitCheck(String? v) => FormChecks.wholeNumber(v, max: 100);
+  String? _daysCheck(String? v) => FormChecks.wholeNumber(v, max: 90);
+  String? _rupees(String? v) => FormChecks.wholeNumber(v);
 
   @override
   Widget build(BuildContext context) {
@@ -98,6 +101,7 @@ class _OfferFormState extends State<OfferForm> {
         width: 460,
         child: Form(
           key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -106,7 +110,7 @@ class _OfferFormState extends State<OfferForm> {
                 TextFormField(
                   controller: _name,
                   decoration: const InputDecoration(labelText: 'Offer name'),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  validator: (v) => FormChecks.name(v, max: 60),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(controller: _description, decoration: const InputDecoration(labelText: 'Short description (shown to customers)')),
@@ -125,12 +129,12 @@ class _OfferFormState extends State<OfferForm> {
                   const SizedBox(height: 12),
                   _number(_bonus, 'Bonus credit', prefix: '₹ '),
                 ] else ...[
-                  _number(_trialDays, 'Trial length in delivery days'),
+                  _number(_trialDays, 'Trial length in delivery days', check: _daysCheck),
                   const SizedBox(height: 12),
                   _number(_trialPrice, 'Flat price per day', prefix: '₹ '),
                 ],
                 const SizedBox(height: 12),
-                _number(_limit, 'Uses allowed per customer'),
+                _number(_limit, 'Uses allowed per customer', check: _limitCheck),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('New customers only'),
@@ -150,11 +154,16 @@ class _OfferFormState extends State<OfferForm> {
                   icon: const Icon(Icons.event_busy),
                   label: Text('Ends ${prettyDay(_end)}'),
                 ),
-                if (_dateError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(_dateError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  alignment: Alignment.topLeft,
+                  child: _dateError == null
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(_dateError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                        ),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Switched on'),
@@ -174,10 +183,10 @@ class _OfferFormState extends State<OfferForm> {
     );
   }
 
-  Widget _number(TextEditingController c, String label, {String? prefix}) => TextFormField(
+  Widget _number(TextEditingController c, String label, {String? prefix, String? Function(String?)? check}) => TextFormField(
         controller: c,
         keyboardType: TextInputType.number,
         decoration: InputDecoration(labelText: label, prefixText: prefix),
-        validator: _positive,
+        validator: check ?? _rupees,
       );
 }

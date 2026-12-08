@@ -7,6 +7,7 @@ import '../../../core/theme.dart';
 import '../cubit/wallet_cubit.dart';
 import '../text_helpers.dart';
 import 'common.dart';
+import 'entrance.dart';
 import 'recharge_sheet.dart';
 import 'statement_tile.dart';
 
@@ -38,7 +39,13 @@ class WalletActivityCard extends StatelessWidget {
             ),
             if (state.monthly) _monthHeader(context),
             const SizedBox(height: 8),
-            if (state.visible.isEmpty) _empty(context) else ..._groups(),
+            FadeSwitch(
+              switchKey: '${state.monthly}-${state.month}',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [if (state.visible.isEmpty) _empty(context) else ..._groups()],
+              ),
+            ),
           ],
         ),
       ),

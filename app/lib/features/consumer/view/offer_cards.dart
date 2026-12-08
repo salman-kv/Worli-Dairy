@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../../../models/money.dart';
 import 'wallet_balance_card.dart';
@@ -19,7 +20,7 @@ class OffersStrip extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         itemCount: offers.length,
         separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (_, i) => _OfferCard(offer: offers[i], onTap: () => onTap(offers[i])),
+        itemBuilder: (_, i) => PressScale(child: _OfferCard(offer: offers[i], onTap: () => onTap(offers[i]))),
       ),
     );
   }

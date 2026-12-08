@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../models/delivery.dart';
 import '../cubit/rider_state.dart';
 import 'rider_style.dart';
@@ -46,7 +47,12 @@ class _DoneSectionState extends State<DoneSection> {
           child: !_open
               ? const SizedBox(width: double.infinity)
               : Column(children: [
-                  for (final stop in done) _DoneTile(stop: stop, unsynced: widget.state.isUnsynced(stop)),
+                  for (final stop in done)
+                    FadeSlideIn(
+                      key: ValueKey(stop.customerId),
+                      offset: 8,
+                      child: _DoneTile(stop: stop, unsynced: widget.state.isUnsynced(stop)),
+                    ),
                   const SizedBox(height: 6),
                 ]),
         ),
@@ -87,21 +93,45 @@ class _DoneTile extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            delivered ? const StatusChip.delivered() : const StatusChip.notDelivered(),
+            // The status chip pops in with a little bounce: the "success pulse".
+            _PopIn(child: delivered ? const StatusChip.delivered() : const StatusChip.notDelivered()),
             const SizedBox(height: 4),
             Row(mainAxisSize: MainAxisSize.min, children: [
               Text(time, style: RiderText.tiny.copyWith(color: RiderColors.calm)),
               const SizedBox(width: 6),
-              Icon(
-                unsynced ? Icons.cloud_upload : Icons.done_all,
-                size: 20,
-                color: unsynced ? RiderColors.warn : RiderColors.done,
-                semanticLabel: unsynced ? 'Waiting to sync' : 'Synced',
+              if (unsynced) const PulsingDot(),
+              if (unsynced) const SizedBox(width: 6),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Icon(
+                  unsynced ? Icons.cloud_upload : Icons.done_all,
+                  key: ValueKey(unsynced),
+                  size: 20,
+                  color: unsynced ? RiderColors.warn : RiderColors.done,
+                  semanticLabel: unsynced ? 'Waiting to sync' : 'Synced',
+                ),
               ),
             ]),
           ]),
         ]),
       ),
+    );
+  }
+}
+
+/// Scales its child from small to full size with a soft bounce, once.
+class _PopIn extends StatelessWidget {
+  final Widget child;
+  const _PopIn({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.6, end: 1),
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.elasticOut,
+      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+      child: child,
     );
   }
 }

@@ -7,6 +7,8 @@ import '../cubit/plans_cubit.dart';
 import '../cubit/sub_filters.dart';
 import '../../../core/ist_time.dart';
 import 'common.dart';
+import 'entrance.dart';
+import 'skeleton.dart';
 import 'create_subscription_page.dart';
 import 'home_cards.dart';
 import 'plans_addons.dart';
@@ -49,7 +51,7 @@ class _PlansPageState extends State<PlansPage> {
                   label: const Text('New subscription'),
                 )
               : null,
-          body: loaded ? _content(context, state) : LoadingOrError(loading: state.loading, error: state.error),
+          body: loaded ? _content(context, state) : SkeletonOrError(loading: state.loading, error: state.error),
         );
       },
     );
@@ -67,39 +69,47 @@ class _PlansPageState extends State<PlansPage> {
       children: [
         Row(
           children: [
-            _pill('Current', !_past),
+            Expanded(child: _pill('Current', !_past)),
             const SizedBox(width: 12),
-            _pill('Past', _past),
+            Expanded(child: _pill('Past', _past)),
           ],
         ),
         const SizedBox(height: 16),
-        PlansNotice(now: state.now, settings: state.settings),
+        enter(0, PlansNotice(now: state.now, settings: state.settings)),
         if (trial != null) ...[
           const SizedBox(height: 16),
-          InfoBanner(
-            icon: Icons.local_offer,
-            color: AppColors.gold,
-            background: AppColors.goldLight,
-            text: trialOfferText(trial),
-            actionLabel: live.isEmpty ? 'Use this offer' : null,
-            onAction: () => CreateSubscriptionPage.open(context),
+          enter(
+            1,
+            InfoBanner(
+              icon: Icons.local_offer,
+              color: AppColors.gold,
+              background: AppColors.goldLight,
+              text: trialOfferText(trial),
+              actionLabel: live.isEmpty ? 'Use this offer' : null,
+              onAction: () => CreateSubscriptionPage.open(context),
+            ),
           ),
         ],
         const SizedBox(height: 16),
+        // The key includes the Current / Past choice, so switching fades the cards in again.
         if (subs.isEmpty)
-          Card(child: _empty(context))
+          FadeSlideInKeyed(id: 'empty-$_past', child: Card(child: _empty(context)))
         else
-          for (final s in subs)
+          for (var i = 0; i < subs.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
-              child: SubscriptionCard(sub: s, product: state.productById(s.productId), cubit: cubit, past: _past),
+              child: FadeSlideInKeyed(
+                id: '$_past-${subs[i].id}',
+                index: i + 1,
+                child: SubscriptionCard(sub: subs[i], product: state.productById(subs[i].productId), cubit: cubit, past: _past),
+              ),
             ),
-        if (!_past) PlansAddOns(state: state, cubit: cubit),
+        if (!_past) enter(subs.length + 1, PlansAddOns(state: state, cubit: cubit)),
       ],
     );
   }
 
-  Widget _pill(String label, bool selected) => ChoicePill(label: label, selected: selected, onTap: () => setState(() => _past = label == 'Past'));
+  Widget _pill(String label, bool selected) => AnimatedPill(label: label, selected: selected, onTap: () => setState(() => _past = label == 'Past'));
 
   Widget _empty(BuildContext context) {
     if (_past) {

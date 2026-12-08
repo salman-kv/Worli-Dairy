@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 
 /// The deep navy gradient used by the wallet cards on Home and Wallet.
@@ -74,7 +75,9 @@ class WalletBalanceCard extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(rupees(balance),
+          child: CountUp(
+              value: balance,
+              format: rupees,
               style: TextStyle(
                 color: negative ? const Color(0xFFFF9C8F) : Colors.white,
                 fontSize: 46,

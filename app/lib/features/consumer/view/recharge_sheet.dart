@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/theme.dart';
 import '../cubit/wallet_cubit.dart';
+import 'entrance.dart';
 import 'wallet_recharge_form.dart';
 
 /// Opens the recharge bottom sheet. The wallet cubit is passed along because
@@ -49,7 +50,10 @@ class _RechargeSheetState extends State<_RechargeSheet> {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(context).viewInsets.bottom + 24),
-      child: _paidAmount != null ? _success(_paidAmount!, _paidBonus) : _form(),
+      child: FadeSwitch(
+        switchKey: _paidAmount != null,
+        child: _paidAmount != null ? _success(_paidAmount!, _paidBonus) : _form(),
+      ),
     );
   }
 

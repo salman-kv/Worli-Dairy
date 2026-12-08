@@ -8,7 +8,9 @@ import '../../../core/theme.dart';
 import '../../../models/delivery.dart';
 import '../../../repositories/admin_repository.dart';
 import '../cubit/complaints_cubit.dart';
+import 'admin_loading.dart';
 import 'admin_widgets.dart';
+import 'form_checks.dart';
 
 /// Complaint queue: open ones first, with Resolve and Refund to wallet.
 class ComplaintsPage extends StatelessWidget {
@@ -16,30 +18,43 @@ class ComplaintsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (c) => ComplaintsCubit(c.read<AdminRepository>()),
-        child: BlocBuilder<ComplaintsCubit, ComplaintsState>(
-          builder: (context, s) {
-            if (s.loading) return const LoadingView();
-            if (s.error != null) return ErrorView(s.error!);
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                const SectionHeader(title: 'Complaints', subtitle: 'Spoilt, leaked or missed deliveries reported by customers.'),
-                if (s.open.isEmpty && s.resolved.isEmpty)
-                  const EmptyState(icon: Icons.sentiment_satisfied_alt, text: 'No complaints. Happy customers!')
-                else ...[
-                  if (s.open.isEmpty) const EmptyState(icon: Icons.check_circle_outline, text: 'All complaints are resolved.'),
-                  for (final c in s.open) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ComplaintCard(c)),
-                  if (s.resolved.isNotEmpty) ...[
-                    const SubHeading('Resolved'),
-                    for (final c in s.resolved) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ComplaintCard(c)),
-                  ],
-                ],
+    create: (c) => ComplaintsCubit(c.read<AdminRepository>()),
+    child: BlocBuilder<ComplaintsCubit, ComplaintsState>(
+      builder: (context, s) {
+        if (s.loading) return const LoadingView();
+        if (s.error != null) return ErrorView(s.error!);
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const SectionHeader(
+              title: 'Complaints',
+              subtitle: 'Spoilt, leaked or missed deliveries reported by customers.',
+            ),
+            if (s.open.isEmpty && s.resolved.isEmpty)
+              const EmptyState(
+                icon: Icons.sentiment_satisfied_alt,
+                text: 'No complaints. Happy customers!',
+                hint: 'Reports from customers will appear here.',
+              )
+            else ...[
+              if (s.open.isEmpty)
+                const EmptyState(icon: Icons.check_circle_outline, text: 'All complaints are resolved.'),
+              for (var i = 0; i < s.open.length; i++)
+                Staggered(
+                  index: i,
+                  child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _ComplaintCard(s.open[i])),
+                ),
+              if (s.resolved.isNotEmpty) ...[
+                const SubHeading('Resolved'),
+                for (final c in s.resolved)
+                  Padding(padding: const EdgeInsets.only(bottom: 12), child: _ComplaintCard(c)),
               ],
-            );
-          },
-        ),
-      );
+            ],
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class _ComplaintCard extends StatelessWidget {
@@ -66,7 +81,12 @@ class _ComplaintCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(c.customerName.isEmpty ? c.customerId : c.customerName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+              Expanded(
+                child: Text(
+                  c.customerName.isEmpty ? c.customerId : c.customerName,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+              ),
               const SizedBox(width: 8),
               Pill.bad(c.type.name.toUpperCase()),
             ],
@@ -75,26 +95,41 @@ class _ComplaintCard extends StatelessWidget {
           if (c.note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(c.note)),
           if (image != null) ...[
             const SizedBox(height: 12),
-            GestureDetector(
-              onTap: () => showDialog<void>(
-                context: context,
-                builder: (_) => Dialog(child: InteractiveViewer(child: Image(image: image))),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image(image: image, height: 180, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Text('Photo could not be shown')),
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => Dialog(
+                    child: InteractiveViewer(child: Image(image: image)),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image(
+                    image: image,
+                    height: 180,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const Text('Photo could not be shown'),
+                  ),
+                ),
               ),
             ),
           ],
           const SizedBox(height: 12),
           if (c.resolved)
-            Row(children: [
-              const Icon(Icons.check_circle, color: AppColors.success, size: 20),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(c.refund > 0 ? 'Resolved, ${rupees(c.refund)} refunded to wallet' : 'Resolved', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600)),
-              ),
-            ])
+            Row(
+              children: [
+                const Icon(Icons.check_circle, color: AppColors.success, size: 20),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    c.refund > 0 ? 'Resolved, ${rupees(c.refund)} refunded to wallet' : 'Resolved',
+                    style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            )
           else
             Wrap(
               spacing: 8,
@@ -102,7 +137,8 @@ class _ComplaintCard extends StatelessWidget {
               children: [
                 FilledButton.icon(
                   style: compactFilled,
-                  onPressed: () => guarded(context, () => context.read<ComplaintsCubit>().resolve(c), success: 'Complaint resolved'),
+                  onPressed: () =>
+                      guarded(context, () => context.read<ComplaintsCubit>().resolve(c), success: 'Complaint resolved'),
                   icon: const Icon(Icons.check),
                   label: const Text('Resolve'),
                 ),
@@ -123,7 +159,11 @@ class _ComplaintCard extends StatelessWidget {
     final cubit = context.read<ComplaintsCubit>();
     final amount = await showDialog<int>(context: context, builder: (_) => _RefundDialog(c.customerName));
     if (amount == null || !context.mounted) return;
-    await guarded(context, () => cubit.resolve(c, refund: amount), success: '${rupees(amount)} refunded and complaint resolved');
+    await guarded(
+      context,
+      () => cubit.resolve(c, refund: amount),
+      success: '${rupees(amount)} refunded and complaint resolved',
+    );
   }
 }
 
@@ -151,15 +191,13 @@ class _RefundDialogState extends State<_RefundDialog> {
       title: const Text('Refund to wallet'),
       content: Form(
         key: _form,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         child: TextFormField(
           controller: _amount,
           autofocus: true,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(labelText: 'Amount for ${widget.name}', prefixText: '₹ '),
-          validator: (v) {
-            final n = int.tryParse((v ?? '').trim());
-            return (n == null || n <= 0) ? 'Enter a whole number above 0' : null;
-          },
+          validator: FormChecks.wholeNumber,
         ),
       ),
       actions: [

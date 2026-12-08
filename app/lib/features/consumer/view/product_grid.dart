@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../../../models/product.dart';
 import '../cubit/plans_cubit.dart';
 import 'create_subscription_page.dart';
+import 'entrance.dart';
 import 'shop_product_sheet.dart';
 
 /// The catalogue as a 2-column grid of white cards. Tap a card for the
@@ -37,7 +39,7 @@ class ProductGrid extends StatelessWidget {
             crossAxisSpacing: 12,
             mainAxisExtent: tileWidth + 205,
           ),
-          itemBuilder: (_, i) => _ProductTile(product: products[i]),
+          itemBuilder: (_, i) => enter(i, PressScale(child: _ProductTile(product: products[i]))),
         );
       },
     );
@@ -112,7 +114,7 @@ class _PlusButton extends StatelessWidget {
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
-        child: const SizedBox(width: 46, height: 46, child: Icon(Icons.add, color: Colors.white, size: 26)),
+        child: const SizedBox(width: 48, height: 48, child: Icon(Icons.add, color: Colors.white, size: 26)),
       ),
     );
   }

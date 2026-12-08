@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/brand.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../cubit/profile_cubit.dart';
 
@@ -16,17 +17,17 @@ class ProfileStats extends StatelessWidget {
       title: 'Your deliveries',
       child: Row(
         children: [
-          Expanded(child: _stat(Icons.local_fire_department, AppColors.gold, '${state.streak}', 'Day streak')),
+          Expanded(child: _stat(Icons.local_fire_department, AppColors.gold, state.streak, 'Day streak')),
           const SizedBox(width: 10),
-          Expanded(child: _stat(Icons.local_shipping_outlined, AppColors.navy, '${state.totalDeliveries}', 'Delivered')),
+          Expanded(child: _stat(Icons.local_shipping_outlined, AppColors.navy, state.totalDeliveries, 'Delivered')),
           const SizedBox(width: 10),
-          Expanded(child: _stat(Icons.recycling, AppColors.navy, '${state.profile.bottlesDue}', 'Bottles due')),
+          Expanded(child: _stat(Icons.recycling, AppColors.navy, state.profile.bottlesDue, 'Bottles due')),
         ],
       ),
     );
   }
 
-  Widget _stat(IconData icon, Color color, String value, String label) {
+  Widget _stat(IconData icon, Color color, int value, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
       decoration: BoxDecoration(color: AppColors.tile, borderRadius: BorderRadius.circular(16)),
@@ -34,8 +35,8 @@ class ProfileStats extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 26),
           const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink)),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+          CountUp(value: value, format: (v) => '$v', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.ink)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 13))),
         ],
       ),
     );

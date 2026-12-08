@@ -8,6 +8,7 @@ import '../../../core/theme.dart';
 import '../../../models/delivery.dart';
 import '../cubit/profile_cubit.dart';
 import 'common.dart';
+import 'entrance.dart';
 
 /// Opens the "raise a complaint" sheet.
 void showComplaintSheet(BuildContext context, ProfileCubit cubit, {ComplaintType type = ComplaintType.spoilt}) {
@@ -111,22 +112,28 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
             const SizedBox(height: 12),
             TextField(controller: _note, maxLines: 3, decoration: const InputDecoration(labelText: 'What went wrong? (optional)')),
             const SizedBox(height: 12),
-            if (_photo != null)
-              Stack(
-                alignment: Alignment.topRight,
-                children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(base64Decode(_photo!), height: 140, fit: BoxFit.cover)),
-                  IconButton.filled(onPressed: () => setState(() => _photo = null), icon: const Icon(Icons.close)),
-                ],
-              )
-            else
-              Row(
-                children: [
-                  Expanded(child: OutlinedButton.icon(onPressed: () => _pick(ImageSource.camera), icon: const Icon(Icons.photo_camera), label: const Text('Camera'))),
-                  const SizedBox(width: 10),
-                  Expanded(child: OutlinedButton.icon(onPressed: () => _pick(ImageSource.gallery), icon: const Icon(Icons.photo_library), label: const Text('Gallery'))),
-                ],
-              ),
+            // The photo preview fades in where the Camera / Gallery buttons were.
+            FadeSwitch(
+              switchKey: _photo != null,
+              child: _photo != null
+                  ? Stack(
+                      alignment: Alignment.topRight,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.memory(base64Decode(_photo!), width: double.infinity, height: 140, fit: BoxFit.cover),
+                        ),
+                        IconButton.filled(tooltip: 'Remove photo', onPressed: () => setState(() => _photo = null), icon: const Icon(Icons.close)),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: OutlinedButton.icon(onPressed: () => _pick(ImageSource.camera), icon: const Icon(Icons.photo_camera), label: const Text('Camera'))),
+                        const SizedBox(width: 10),
+                        Expanded(child: OutlinedButton.icon(onPressed: () => _pick(ImageSource.gallery), icon: const Icon(Icons.photo_library), label: const Text('Gallery'))),
+                      ],
+                    ),
+            ),
             const SizedBox(height: 6),
             const Text('A photo helps us sort it out faster.', style: TextStyle(color: AppColors.muted, fontSize: 13)),
             const SizedBox(height: 16),

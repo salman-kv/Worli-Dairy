@@ -6,7 +6,9 @@ import '../../../models/profile.dart';
 import '../../../repositories/admin_repository.dart';
 import '../../../repositories/route_repository.dart';
 import '../cubit/riders_cubit.dart';
+import 'admin_loading.dart';
 import 'admin_widgets.dart';
+import 'form_checks.dart';
 
 /// Riders, their routes, and assigning customers to routes.
 class RidersPage extends StatelessWidget {
@@ -38,9 +40,17 @@ class RidersPage extends StatelessWidget {
                   const SizedBox(height: 16),
                 ],
                 if (s.riders.isEmpty)
-                  const EmptyState(icon: Icons.two_wheeler, text: 'No riders yet. Tap "Add rider".')
+                  const EmptyState(
+                    icon: Icons.two_wheeler,
+                    text: 'No riders yet.',
+                    hint: 'Tap "Add rider" to create the first route.',
+                  )
                 else
-                  for (final r in s.riders) Padding(padding: const EdgeInsets.only(bottom: 12), child: _RiderCard(r, s)),
+                  for (var i = 0; i < s.riders.length; i++)
+                    Staggered(
+                      index: i,
+                      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _RiderCard(s.riders[i], s)),
+                    ),
               ],
             );
           },
@@ -197,6 +207,7 @@ class _AddRiderDialogState extends State<_AddRiderDialog> {
         width: 400,
         child: Form(
           key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -204,7 +215,7 @@ class _AddRiderDialogState extends State<_AddRiderDialog> {
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(labelText: 'Name'),
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                validator: (v) => FormChecks.name(v, max: 40),
               ),
               const SizedBox(height: 12),
               TextFormField(

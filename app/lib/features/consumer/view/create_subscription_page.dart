@@ -13,6 +13,7 @@ import '../../../models/subscription.dart';
 import '../cubit/plans_cubit.dart';
 import '../cutoff_text.dart';
 import 'common.dart';
+import 'entrance.dart';
 import 'shop_subscription_parts.dart';
 
 /// Create a subscription: product, quantity, frequency, start date.
@@ -116,13 +117,13 @@ class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                _productCard(products, product),
+                enter(0, _productCard(products, product)),
                 const SizedBox(height: 14),
-                SectionCard(title: 'Quantity per delivery', child: QtyStepper(value: _qty, onChanged: (v) => setState(() => _qty = v))),
+                enter(1, SectionCard(title: 'Quantity per delivery', child: QtyStepper(value: _qty, onChanged: (v) => setState(() => _qty = v)))),
                 const SizedBox(height: 14),
-                _frequencyCard(),
+                enter(2, _frequencyCard()),
                 const SizedBox(height: 14),
-                _startCard(firstId, startDay, now, state),
+                enter(3, _startCard(firstId, startDay, now, state)),
                 if (trial != null) ...[
                   const SizedBox(height: 14),
                   InfoBanner(
@@ -141,10 +142,14 @@ class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
                   child: Text(_busy ? 'Starting...' : 'Confirm subscription'),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  'Each delivery costs ${rupees(product.price * _qty)} from your wallet. You can skip, pause or cancel any time.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(14)),
+                  child: Text(
+                    'Each delivery costs ${rupees(product.price * _qty)} from your wallet. You can skip, pause or cancel any time.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                  ),
                 ),
               ],
             ),
@@ -178,10 +183,27 @@ class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FrequencyPills(value: _frequency, onChanged: (f) => setState(() => _frequency = f)),
-          if (_frequency == Frequency.weekdays) ...[
-            const SizedBox(height: 12),
-            WeekdayPills(selected: _weekdays, onToggle: (d, on) => setState(() => on ? _weekdays.add(d) : _weekdays.remove(d))),
-          ],
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _frequency != Frequency.weekdays
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        WeekdayPills(selected: _weekdays, onToggle: (d, on) => setState(() => on ? _weekdays.add(d) : _weekdays.remove(d))),
+                        if (_weekdays.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: Text('Pick at least one weekday.', style: TextStyle(color: AppColors.red, fontSize: 14)),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
         ],
       ),
     );

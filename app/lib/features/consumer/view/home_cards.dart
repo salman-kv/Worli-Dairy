@@ -6,17 +6,32 @@ import '../../../core/theme.dart';
 import '../../../models/money.dart';
 import '../cubit/home_cubit.dart';
 import '../cutoff_text.dart';
+import '../../../core/motion.dart';
 import 'common.dart';
 
 /// Tomorrow's items and total, with Skip and Add one more.
-class TomorrowCard extends StatelessWidget {
+class TomorrowCard extends StatefulWidget {
   final HomeState state;
   final VoidCallback onSkip;
-  final VoidCallback onAddOne;
+  final Future<void> Function() onAddOne;
   const TomorrowCard({super.key, required this.state, required this.onSkip, required this.onAddOne});
 
   @override
+  State<TomorrowCard> createState() => _TomorrowCardState();
+}
+
+class _TomorrowCardState extends State<TomorrowCard> {
+  bool _adding = false; // stops a double tap adding two bottles
+
+  Future<void> _addOne() async {
+    setState(() => _adding = true);
+    await widget.onAddOne();
+    if (mounted) setState(() => _adding = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final lines = state.tomorrowLines;
     final locked = tomorrowLocked(state.now, state.settings);
     final onTrial = state.profile?.inTrial(state.tomorrow) ?? false;
@@ -54,7 +69,7 @@ class TomorrowCard extends StatelessWidget {
               Row(
                 children: [
                   const Expanded(child: Text('Total', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.ink))),
-                  Text(rupees(state.tomorrowTotal), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.rust)),
+                  CountUp(value: state.tomorrowTotal, format: rupees, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.rust)),
                 ],
               ),
               if (onTrial)
@@ -67,9 +82,9 @@ class TomorrowCard extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Expanded(child: OutlinedButton(onPressed: onSkip, child: const Text('Skip tomorrow'))),
+                  Expanded(child: OutlinedButton(onPressed: widget.onSkip, child: const Text('Skip tomorrow'))),
                   const SizedBox(width: 10),
-                  Expanded(child: FilledButton(onPressed: onAddOne, child: const Text('Add one more'))),
+                  Expanded(child: FilledButton(onPressed: _adding ? null : _addOne, child: const Text('Add one more'))),
                 ],
               ),
             ],

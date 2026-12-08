@@ -25,22 +25,27 @@ class PlansAddOns extends StatelessWidget {
     final addOns = state.upcomingAddOns;
     return SectionCard(
       title: 'One-time add-ons',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (addOns.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 14),
-              child: Text('Need something extra, like one more curd? Add it for a single delivery.',
-                  style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.muted)),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: TileGroup(children: [for (final a in addOns) _row(context, a)]),
-            ),
-          OutlinedButton.icon(onPressed: () => showAddOnSheet(context, cubit), icon: const Icon(Icons.add), label: const Text('Add an item')),
-        ],
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (addOns.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 14),
+                child: Text('Need something extra, like one more curd? Add it for a single delivery.',
+                    style: TextStyle(fontSize: 16, height: 1.4, color: AppColors.muted)),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: TileGroup(children: [for (final a in addOns) _row(context, a)]),
+              ),
+            OutlinedButton.icon(onPressed: () => showAddOnSheet(context, cubit), icon: const Icon(Icons.add), label: const Text('Add an item')),
+          ],
+        ),
       ),
     );
   }
@@ -62,7 +67,7 @@ class PlansAddOns extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => _remove(context, a),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
+            style: TextButton.styleFrom(foregroundColor: AppColors.red, minimumSize: const Size(64, 48)),
             child: const Text('Remove'),
           ),
         ],

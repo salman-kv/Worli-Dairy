@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/admin_repository.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../../../repositories/route_repository.dart';
 import '../cubit/customers_cubit.dart';
+import 'admin_loading.dart';
 import 'admin_widgets.dart';
 import 'customer_detail_page.dart';
 
@@ -54,13 +56,14 @@ class _CustomerList extends StatelessWidget {
           return EmptyState(
             icon: Icons.people_outline,
             text: s.query.isEmpty ? 'No customers yet.' : 'No customer matches "${s.query}".',
+            hint: s.query.isEmpty ? null : 'Try a different name or phone number.',
           );
         }
         return ListView.separated(
           padding: const EdgeInsets.only(bottom: 16),
           itemCount: rows.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (context, i) => _CustomerTile(rows[i]),
+          itemBuilder: (context, i) => Staggered(index: i, child: PressScale(child: _CustomerTile(rows[i]))),
         );
       },
     );
@@ -79,6 +82,7 @@ class _CustomerTile extends StatelessWidget {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
+        hoverColor: hoverTint,
         onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CustomerDetailPage(row: row))),
         child: Padding(
           padding: const EdgeInsets.all(16),

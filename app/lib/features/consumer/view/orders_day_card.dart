@@ -9,6 +9,7 @@ import '../../../models/delivery.dart';
 import '../cubit/calendar_cubit.dart';
 import '../cubit/calendar_day.dart';
 import 'calendar_day_sheet.dart';
+import 'entrance.dart';
 import 'orders_day_status.dart';
 
 /// The white card under the calendar for the selected day: a long date, then
@@ -29,12 +30,16 @@ class OrdersDayCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(heading, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink)),
-            if (status == null) _empty() else ..._details(context, info, status),
-          ],
+        // Picking another day cross-fades the content and resizes the card.
+        child: FadeSwitch(
+          switchKey: '$day-${status?.label}',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(heading, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink)),
+              if (status == null) _empty() else ..._details(context, info, status),
+            ],
+          ),
         ),
       ),
     );

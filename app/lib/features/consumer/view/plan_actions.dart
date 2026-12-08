@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
+import '../../../core/theme.dart';
 import '../../../models/product.dart';
 import '../../../models/subscription.dart';
 import '../cubit/plans_cubit.dart';
@@ -67,12 +68,21 @@ class _QtyDialogState extends State<_QtyDialog> {
           QtyStepper(value: _qty, onChanged: (v) => setState(() => _qty = v)),
           const SizedBox(height: 12),
           Text(widget.note, textAlign: TextAlign.center),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            child: _qty == widget.current
+                ? const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('Change the number to save.', textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 14)),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
-          onPressed: () => Navigator.pop(context, _qty),
+          onPressed: _qty == widget.current ? null : () => Navigator.pop(context, _qty),
           style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
           child: const Text('Save'),
         ),
@@ -170,9 +180,10 @@ class _AddOnSheetState extends State<_AddOnSheet> {
             const Text('No products are available right now.')
           else ...[
             DropdownButtonFormField<Product>(
+              isExpanded: true,
               initialValue: selected,
               decoration: const InputDecoration(labelText: 'Product'),
-              items: [for (final p in products) DropdownMenuItem(value: p, child: Text('${p.title}  (${rupees(p.price)})'))],
+              items: [for (final p in products) DropdownMenuItem(value: p, child: Text('${p.title}  (${rupees(p.price)})', overflow: TextOverflow.ellipsis))],
               onChanged: (p) => setState(() => _product = p),
             ),
             const SizedBox(height: 12),

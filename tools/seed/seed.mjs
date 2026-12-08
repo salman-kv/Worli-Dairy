@@ -99,6 +99,10 @@ async function commitInChunks(ops) {
 
 async function main() {
   console.log(`Seeding for IST today = ${todayId}`);
+  // Start clean so leftovers from earlier testing (extra add-ons, skips, ledger lines) never remain.
+  for (const c of ['subscriptions', 'addons', 'deliveries', 'ledger', 'offerUsage', 'complaints', 'riderStatus', 'offers', 'products']) {
+    await db.recursiveDelete(db.collection(c));
+  }
   const ops = [];
   const set = (ref, data) => ops.push((b) => b.set(ref, data));
 

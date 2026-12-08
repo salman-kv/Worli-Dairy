@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/motion.dart';
 import '../../models/profile.dart';
 import '../../repositories/auth_repository.dart';
 import '../../repositories/catalog_repository.dart';
@@ -50,7 +51,7 @@ class _ConsumerShellState extends State<ConsumerShell> {
         ),
       ],
       child: Scaffold(
-        body: IndexedStack(
+        body: FadeIndexedStack(
           index: _tab,
           children: [
             HomePage(onOpenWallet: () => setState(() => _tab = 2)),

@@ -5,10 +5,11 @@ import '../../../core/brand.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/theme.dart';
 import '../cubit/calendar_cubit.dart';
-import 'common.dart';
+import 'entrance.dart';
 import 'orders_day_card.dart';
 import 'orders_month_card.dart';
 import 'plans_page.dart';
+import 'skeleton.dart';
 
 /// Orders tab: a month calendar with round day cells, and a card for the
 /// selected day below it. "My plans" in the title bar opens the plans screen.
@@ -46,20 +47,25 @@ class _CalendarPageState extends State<CalendarPage> {
       ),
       body: BlocBuilder<CalendarCubit, CalendarState>(
         builder: (context, state) {
-          if (state.loading || state.error != null) return LoadingOrError(loading: state.loading, error: state.error);
+          if (state.loading || state.error != null) {
+            return SkeletonOrError(loading: state.loading, error: state.error);
+          }
           final cubit = context.read<CalendarCubit>();
           final day = _selected ?? IstTime.todayId(state.now);
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              OrdersMonthCard(
-                state: state,
-                selected: day,
-                onSelect: (d) => setState(() => _selected = d),
-                onShiftMonth: (m) => _shift(cubit, m),
+              enter(
+                0,
+                OrdersMonthCard(
+                  state: state,
+                  selected: day,
+                  onSelect: (d) => setState(() => _selected = d),
+                  onShiftMonth: (m) => _shift(cubit, m),
+                ),
               ),
               const SizedBox(height: 16),
-              OrdersDayCard(state: state, cubit: cubit, day: day, onAddProducts: () => PlansPage.open(context)),
+              enter(1, OrdersDayCard(state: state, cubit: cubit, day: day, onAddProducts: () => PlansPage.open(context))),
             ],
           );
         },

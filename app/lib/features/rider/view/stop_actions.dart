@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'rider_style.dart';
 
@@ -22,6 +23,15 @@ class StopActions extends StatelessWidget {
     this.onNotDelivered,
   });
 
+  /// A light click when a big button is pressed; null stays null (disabled).
+  VoidCallback? _tap(VoidCallback? action) {
+    if (action == null) return null;
+    return () {
+      HapticFeedback.selectionClick();
+      action();
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     const red = RiderColors.bad;
@@ -32,7 +42,7 @@ class StopActions extends StatelessWidget {
       ],
       const SizedBox(height: 12),
       FilledButton.icon(
-        onPressed: saving || !canDeliver ? null : onDelivered,
+        onPressed: saving || !canDeliver ? null : _tap(onDelivered),
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(68),
           backgroundColor: RiderColors.done,
@@ -59,7 +69,7 @@ class StopActions extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _SideButton(
-            onPressed: saving ? null : onNotDelivered,
+            onPressed: saving ? null : _tap(onNotDelivered),
             icon: Icons.block,
             text: 'Not delivered',
             color: red,

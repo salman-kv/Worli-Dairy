@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../cubit/sub_filters.dart';
 import '../cubit/wallet_cubit.dart';
 import 'common.dart';
+import 'entrance.dart';
+import 'skeleton.dart';
 import 'plans_page.dart';
 import 'wallet_activity.dart';
 import 'wallet_balance_card.dart';
@@ -45,7 +48,7 @@ class _WalletPageState extends State<WalletPage> {
         listenWhen: (before, after) => before.rechargeCount != after.rechargeCount,
         listener: (context, state) => _scrollToTop(),
         builder: (context, state) {
-          if (state.loading || state.error != null) return LoadingOrError(loading: state.loading, error: state.error);
+          if (state.loading || state.error != null) return SkeletonOrError(loading: state.loading, error: state.error);
           return _content(context, state);
         },
       ),
@@ -54,46 +57,43 @@ class _WalletPageState extends State<WalletPage> {
 
   Widget _content(BuildContext context, WalletState state) {
     final plans = liveSubs(state.subs, state.today).length;
+    // Each main card fades in a little after the one above it.
+    var step = 0;
+    Widget card(Widget child) => Padding(padding: const EdgeInsets.only(bottom: 16), child: enter(step++, child));
+
     return ListView(
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
       children: [
-        WalletBalanceCard(balance: state.balance, daysCovered: state.daysCovered),
-        if (state.lowBalance) ...[
-          const SizedBox(height: 16),
-          LowBalanceBanner(daysCovered: state.daysCovered),
-        ],
-        if (state.totalSaved > 0) ...[
-          const SizedBox(height: 16),
-          _savedBox(state.totalSaved),
-        ],
-        const SizedBox(height: 16),
-        _plansRow(context, plans),
-        const SizedBox(height: 16),
-        _addMoney(context),
-        const SizedBox(height: 16),
-        _autoPay(),
-        const SizedBox(height: 16),
-        WalletActivityCard(state: state),
+        card(WalletBalanceCard(balance: state.balance, daysCovered: state.daysCovered)),
+        if (state.lowBalance) card(LowBalanceBanner(daysCovered: state.daysCovered)),
+        if (state.totalSaved > 0) card(_savedBox(state.totalSaved)),
+        card(_plansRow(context, plans)),
+        card(_addMoney(context)),
+        card(_autoPay()),
+        card(WalletActivityCard(state: state)),
       ],
     );
   }
 
   /// "My plans   N active": opens the plans screen.
   Widget _plansRow(BuildContext context, int active) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => PlansPage.open(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
-          child: Row(
-            children: [
-              const Icon(Icons.repeat, size: 28, color: AppColors.ink),
-              const SizedBox(width: 18),
-              const Expanded(child: Text('My plans', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: AppColors.ink))),
-              Text('$active active', style: const TextStyle(fontSize: 16, color: AppColors.muted)),
-            ],
+    return PressScale(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => PlansPage.open(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+            child: Row(
+              children: [
+                const Icon(Icons.repeat, size: 28, color: AppColors.ink),
+                const SizedBox(width: 18),
+                const Expanded(child: Text('My plans', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: AppColors.ink))),
+                Text('$active active', style: const TextStyle(fontSize: 16, color: AppColors.muted)),
+                const Icon(Icons.chevron_right, color: AppColors.muted),
+              ],
+            ),
           ),
         ),
       ),

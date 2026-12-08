@@ -8,6 +8,7 @@ import '../../../models/money.dart';
 import '../../../repositories/admin_repository.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../cubit/offers_cubit.dart';
+import 'admin_loading.dart';
 import 'admin_widgets.dart';
 import 'offer_form.dart';
 
@@ -37,12 +38,24 @@ class OffersPage extends StatelessWidget {
                   ),
                 ),
                 if (s.offers.isEmpty)
-                  const EmptyState(icon: Icons.local_offer_outlined, text: 'No offers yet. Tap "New offer".')
+                  const EmptyState(
+                    icon: Icons.local_offer_outlined,
+                    text: 'No offers yet.',
+                    hint: 'Tap "New offer" to bring in new customers.',
+                  )
                 else
-                  for (final o in s.offers)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _OfferCard(o, s.stats[o.id] ?? const OfferStats(0, 0), today, onEdit: () => _edit(context, o)),
+                  for (var i = 0; i < s.offers.length; i++)
+                    Staggered(
+                      index: i,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _OfferCard(
+                          s.offers[i],
+                          s.stats[s.offers[i].id] ?? const OfferStats(0, 0),
+                          today,
+                          onEdit: () => _edit(context, s.offers[i]),
+                        ),
+                      ),
                     ),
               ],
             );

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/brand.dart';
 import '../../../core/format.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/offer_rules.dart';
@@ -10,6 +9,7 @@ import '../../../core/theme.dart';
 import '../../../models/money.dart';
 import '../cubit/wallet_cubit.dart';
 import 'checkout_dialog.dart';
+import 'entrance.dart';
 
 /// "Rs 1,500 added: ..." text shown after a successful recharge.
 String rechargeSuccessText(int amount, int bonus) => bonus > 0
@@ -85,6 +85,7 @@ class _RechargeFormState extends State<RechargeForm> {
     final offer = state.bestOffer(_amount, DateTime.now());
     final bonus = offer == null ? 0 : OfferRules.rechargeBonus(offer, _amount);
     final valid = _amount >= _min && _amount <= _max;
+    final showError = !valid && _field.text.isNotEmpty;
     final usable = _usable(state);
 
     return Column(
@@ -111,7 +112,11 @@ class _RechargeFormState extends State<RechargeForm> {
           onChanged: (v) => setState(() => _amount = int.tryParse(v) ?? 0),
         ),
         const SizedBox(height: 8),
-        const Text('Between ₹100 and ₹50,000', style: TextStyle(fontSize: 14, color: AppColors.muted)),
+        AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 200),
+          style: TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, color: showError ? AppColors.red : AppColors.muted),
+          child: Text(_limitText(showError)),
+        ),
         _nudge(usable),
         const SizedBox(height: 16),
         SegmentedButton<bool>(
@@ -123,20 +128,31 @@ class _RechargeFormState extends State<RechargeForm> {
           onSelectionChanged: (s) => setState(() => _upi = s.first),
         ),
         const SizedBox(height: 16),
-        if (offer != null && bonus > 0) ...[_saving(offer, bonus), const SizedBox(height: 16)],
+        FadeSwitch(
+          switchKey: '${offer?.id}-$bonus',
+          child: offer != null && bonus > 0
+              ? Padding(padding: const EdgeInsets.only(bottom: 16), child: _saving(offer, bonus))
+              : const SizedBox.shrink(),
+        ),
         FilledButton(
           onPressed: valid ? () => _pay(offer) : null,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-          child: Text(valid ? 'Pay ${rupees(_amount)}' : 'Enter an amount of ₹100 or more'),
+          child: Text(valid ? 'Pay ${rupees(_amount)}' : _amount > _max ? 'Enter ₹50,000 or less' : 'Enter an amount of ₹100 or more'),
         ),
       ],
     );
   }
 
+  /// The line under the amount field. It turns red when the amount is out of range.
+  String _limitText(bool showError) {
+    if (!showError) return 'Between ₹100 and ₹50,000';
+    return _amount > _max ? 'The most you can add at once is ₹50,000' : 'The least you can add is ₹100';
+  }
+
   Widget _pill(WalletState state, int a) {
     final offer = state.bestOffer(a, DateTime.now());
     final b = offer == null ? 0 : OfferRules.rechargeBonus(offer, a);
-    return ChoicePill(
+    return AnimatedPill(
       label: rupees(a),
       subtitle: b > 0 ? '+${rupees(b)} extra' : 'No bonus',
       selected: _amount == a,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/motion.dart';
 import '../cubit/rider_state.dart';
 import 'rider_style.dart';
 
@@ -37,10 +38,22 @@ class RouteHeader extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Align(alignment: Alignment.centerLeft, child: state.showTomorrow ? _tomorrow() : _today(context)),
-        if (state.unsyncedIds.isNotEmpty) ...[
+        if (!state.showTomorrow && state.stops.isNotEmpty) ...[
           const SizedBox(height: 8),
-          OfflineBar(count: state.unsyncedIds.length),
+          AnimatedBar(
+            value: (state.stops.length - state.openStops.length) / state.stops.length,
+            color: RiderColors.done,
+            background: RiderColors.raised,
+            height: 6,
+          ),
         ],
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          alignment: Alignment.topCenter,
+          child: state.unsyncedIds.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : Padding(padding: const EdgeInsets.only(top: 8), child: OfflineBar(count: state.unsyncedIds.length)),
+        ),
       ]),
     );
   }
@@ -56,9 +69,9 @@ class RouteHeader extends StatelessWidget {
     final missed = state.notDeliveredCount;
     final Color clockColor = !state.windowOpen ? RiderColors.calm : (state.urgent ? red : RiderColors.warn);
     return Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      Pill(text: '${state.pendingCount} pending', color: Colors.white),
-      Pill(text: '${state.deliveredCount} done', color: RiderColors.done),
-      Pill(text: '$missed missed', color: missed > 0 ? red : RiderColors.calm),
+      Pill(count: state.pendingCount, text: 'pending', color: Colors.white),
+      Pill(count: state.deliveredCount, text: 'done', color: RiderColors.done),
+      Pill(count: missed, text: 'missed', color: missed > 0 ? red : RiderColors.calm),
       Semantics(
         label: state.windowText,
         child: Pill(
@@ -85,11 +98,13 @@ class OfflineBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(children: [
+          const PulsingDot(),
+          const SizedBox(width: 10),
           const Icon(Icons.cloud_off, size: 18, color: RiderColors.warn),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '$count saved offline, will sync automatically',
+              '$count saved on this phone, will sync automatically',
               style: RiderText.tiny.copyWith(color: RiderColors.warn, fontWeight: FontWeight.w700),
             ),
           ),

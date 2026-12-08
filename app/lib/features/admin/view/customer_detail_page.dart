@@ -3,12 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../../../models/money.dart';
 import '../../../repositories/admin_repository.dart';
 import '../cubit/customer_detail_cubit.dart';
 import '../cubit/customers_cubit.dart';
+import 'admin_loading.dart';
 import 'admin_widgets.dart';
+import 'form_checks.dart';
 
 /// One customer: live balance, manual credit or debit, and the ledger.
 class CustomerDetailPage extends StatelessWidget {
@@ -17,65 +20,79 @@ class CustomerDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (c) => CustomerDetailCubit(c.read<AdminRepository>(), row.profile.phone),
-        child: Scaffold(
-          appBar: titleBar(row.profile.name, back: true),
-          body: ContentColumn(
-            child: BlocBuilder<CustomerDetailCubit, CustomerDetailState>(
-              builder: (context, s) {
-                if (s.loading) return const LoadingView();
-                if (s.error != null) return ErrorView(s.error!);
-                final profile = s.profile;
-                if (profile == null) return const ErrorView('This customer no longer exists.');
-                return ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    InfoCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${profile.phone}  ·  Rider: ${row.riderName}', style: const TextStyle(color: AppColors.muted)),
-                          if (profile.address.isNotEmpty) Text(profile.address),
-                          const SizedBox(height: 4),
-                          Text(row.plan),
-                          const Divider(height: 28),
-                          const Text('Wallet balance', style: TextStyle(color: AppColors.muted)),
-                          Text(
-                            rupees(profile.balance),
-                            style: TextStyle(
-                              fontSize: 36,
-                              fontWeight: FontWeight.w600,
-                              color: (profile.balance < 0 || row.low) ? AppColors.red : AppColors.ink,
-                            ),
+    create: (c) => CustomerDetailCubit(c.read<AdminRepository>(), row.profile.phone),
+    child: Scaffold(
+      appBar: titleBar(row.profile.name, back: true),
+      body: ContentColumn(
+        child: BlocBuilder<CustomerDetailCubit, CustomerDetailState>(
+          builder: (context, s) {
+            if (s.loading) return const LoadingView();
+            if (s.error != null) return ErrorView(s.error!);
+            final profile = s.profile;
+            if (profile == null) return const ErrorView('This customer no longer exists.');
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Staggered(
+                  index: 0,
+                  child: InfoCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${profile.phone}  ·  Rider: ${row.riderName}',
+                          style: const TextStyle(color: AppColors.muted),
+                        ),
+                        if (profile.address.isNotEmpty) Text(profile.address),
+                        const SizedBox(height: 4),
+                        Text(row.plan),
+                        const Divider(height: 28),
+                        const Text('Wallet balance', style: TextStyle(color: AppColors.muted)),
+                        CountUp(
+                          value: profile.balance,
+                          format: rupees,
+                          style: TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w600,
+                            color: (profile.balance < 0 || row.low) ? AppColors.red : AppColors.ink,
                           ),
-                          const SizedBox(height: 14),
-                          FilledButton.icon(
-                            style: compactFilled,
-                            onPressed: () => _adjust(context),
-                            icon: const Icon(Icons.edit_note),
-                            label: const Text('Credit or debit wallet'),
-                          ),
-                        ],
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          style: compactFilled,
+                          onPressed: () => _adjust(context),
+                          icon: const Icon(Icons.edit_note),
+                          label: const Text('Credit or debit wallet'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const SubHeading('Ledger'),
+                if (s.ledger.isEmpty)
+                  const EmptyState(
+                    icon: Icons.receipt_long_outlined,
+                    text: 'No wallet activity yet.',
+                    hint: 'Credits, debits and delivery charges will show here.',
+                  )
+                else
+                  Staggered(
+                    index: 1,
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                        child: Column(children: [for (final e in s.ledger) _LedgerTile(e)]),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    const SubHeading('Ledger'),
-                    if (s.ledger.isEmpty)
-                      const EmptyState(icon: Icons.receipt_long_outlined, text: 'No wallet activity yet.')
-                    else
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                          child: Column(children: [for (final e in s.ledger) _LedgerTile(e)]),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
+                  ),
+              ],
+            );
+          },
         ),
-      );
+      ),
+    ),
+  );
 
   Future<void> _adjust(BuildContext context) async {
     final cubit = context.read<CustomerDetailCubit>();
@@ -121,6 +138,7 @@ class _AdjustDialogState extends State<_AdjustDialog> {
         width: 400,
         child: Form(
           key: _form,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -138,17 +156,17 @@ class _AdjustDialogState extends State<_AdjustDialog> {
                   controller: _amount,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Amount in rupees', prefixText: '₹ '),
-                  validator: (v) {
-                    final n = int.tryParse((v ?? '').trim());
-                    return (n == null || n <= 0) ? 'Enter a whole number above 0' : null;
-                  },
+                  validator: FormChecks.wholeNumber,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _reason,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Reason (required)', helperText: 'Shown on the customer\'s ledger'),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'A reason is required' : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason (required)',
+                    helperText: 'Shown on the customer\'s ledger',
+                  ),
+                  validator: (v) => FormChecks.required(v, 'A reason is required'),
                 ),
               ],
             ),

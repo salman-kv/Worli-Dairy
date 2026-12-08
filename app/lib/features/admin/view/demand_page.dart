@@ -4,10 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/catalog_repository.dart';
 import '../../../repositories/route_repository.dart';
 import '../cubit/demand_cubit.dart';
+import 'admin_loading.dart';
 import 'admin_widgets.dart';
 
 /// Tomorrow's procurement and packing sheet.
@@ -36,15 +38,23 @@ class DemandPage extends StatelessWidget {
                           label: const Text('Export CSV'),
                         ),
                 ),
-                _StatusBanner(s),
+                Staggered(index: 0, child: _StatusBanner(s)),
                 const SizedBox(height: 16),
                 if (s.totals.isEmpty)
-                  const EmptyState(icon: Icons.inventory_2_outlined, text: 'Nothing is ordered for tomorrow yet.')
+                  const EmptyState(
+                    icon: Icons.inventory_2_outlined,
+                    text: 'Nothing is ordered for tomorrow yet.',
+                    hint: 'Totals appear as soon as customers have orders.',
+                  )
                 else ...[
-                  _TotalsCard(s),
+                  Staggered(index: 1, child: _TotalsCard(s)),
                   const SizedBox(height: 24),
                   const SubHeading('Packing by rider'),
-                  for (final p in s.packs) Padding(padding: const EdgeInsets.only(bottom: 12), child: _PackCard(p)),
+                  for (var i = 0; i < s.packs.length; i++)
+                    Staggered(
+                      index: i + 2,
+                      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _PackCard(s.packs[i])),
+                    ),
                 ],
               ],
             );
@@ -141,7 +151,11 @@ class _TotalsCard extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(child: Text(e.key, style: const TextStyle(fontSize: 16))),
-                      Text('${e.value}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.navy)),
+                      CountUp(
+                        value: e.value,
+                        format: (v) => '$v',
+                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.navy),
+                      ),
                     ],
                   ),
                 ),

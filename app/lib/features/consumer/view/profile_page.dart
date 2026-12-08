@@ -9,6 +9,7 @@ import 'account_edit_dialog.dart';
 import 'account_help_sheet.dart';
 import 'account_instructions_sheet.dart';
 import 'complaint_sheet.dart';
+import 'entrance.dart';
 import 'plans_page.dart';
 import 'profile_stats.dart';
 
@@ -26,21 +27,24 @@ class ProfilePage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: [
-              _details(context, cubit, state),
+              enter(0, _details(context, cubit, state)),
               const SizedBox(height: 14),
-              _plansCard(context, cubit, state),
+              enter(1, _plansCard(context, cubit, state)),
               const SizedBox(height: 14),
-              _supportCard(context, cubit, state),
+              enter(2, _supportCard(context, cubit, state)),
               const SizedBox(height: 14),
-              ProfileStats(state: state),
+              enter(3, ProfileStats(state: state)),
               const SizedBox(height: 14),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: OutlinedButton.icon(
-                    onPressed: () => context.read<AuthBloc>().add(LogoutPressed()),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Sign out'),
+              enter(
+                4,
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.read<AuthBloc>().add(LogoutPressed()),
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Sign out'),
+                    ),
                   ),
                 ),
               ),
@@ -82,7 +86,7 @@ class ProfilePage extends StatelessWidget {
             const SizedBox(width: 8),
             OutlinedButton(
               onPressed: () => showEditDetails(context, cubit, p),
-              style: OutlinedButton.styleFrom(minimumSize: const Size(72, 46), padding: const EdgeInsets.symmetric(horizontal: 18)),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(72, 48), padding: const EdgeInsets.symmetric(horizontal: 18)),
               child: const Text('Edit'),
             ),
           ],

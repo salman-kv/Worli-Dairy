@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/theme.dart';
 import '../cubit/calendar_cubit.dart';
+import 'entrance.dart';
 import 'orders_day_status.dart';
 
 /// The white month card on the Orders tab: month header with arrows, weekday
@@ -25,13 +26,13 @@ class OrdersMonthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _header(),
             const SizedBox(height: 6),
-            _grid(),
+            FadeSwitch(switchKey: state.month, child: _grid()),
             const SizedBox(height: 14),
             const _Legend(),
           ],
@@ -43,15 +44,19 @@ class OrdersMonthCard extends StatelessWidget {
   Widget _header() {
     return Row(
       children: [
-        IconButton(onPressed: () => onShiftMonth(-1), icon: const Icon(Icons.chevron_left, size: 28)),
+        IconButton(tooltip: 'Previous month', onPressed: () => onShiftMonth(-1), icon: const Icon(Icons.chevron_left, size: 28)),
         Expanded(
-          child: Text(
-            DateFormat('MMMM yyyy').format(state.month),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            child: Text(
+              DateFormat('MMMM yyyy').format(state.month),
+              key: ValueKey(state.month),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.ink),
+            ),
           ),
         ),
-        IconButton(onPressed: () => onShiftMonth(1), icon: const Icon(Icons.chevron_right, size: 28)),
+        IconButton(tooltip: 'Next month', onPressed: () => onShiftMonth(1), icon: const Icon(Icons.chevron_right, size: 28)),
       ],
     );
   }
@@ -87,20 +92,28 @@ class OrdersMonthCard extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => onSelect(day),
       child: Center(
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
           width: 42,
           height: 42,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: isSelected ? AppColors.navy : Colors.transparent,
-            border: isToday && !isSelected ? Border.all(color: const Color(0xFFC9C7CE), width: 1.4) : null,
+            border: Border.all(color: isToday && !isSelected ? const Color(0xFFC9C7CE) : Colors.transparent, width: 1.4),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                '$number',
-                style: TextStyle(fontSize: 16, fontWeight: isSelected || isToday ? FontWeight.w600 : FontWeight.w500, color: isSelected ? Colors.white : AppColors.ink),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 16,
+                  fontWeight: isSelected || isToday ? FontWeight.w600 : FontWeight.w500,
+                  color: isSelected ? Colors.white : AppColors.ink,
+                ),
+                child: Text('$number'),
               ),
               SizedBox(
                 height: 8,

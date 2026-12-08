@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/brand.dart';
+import '../../../core/motion.dart';
 
 /// Colours that stay readable in the dark navy theme, at arm's length.
 class RiderColors {
@@ -29,7 +30,8 @@ class InfoStrip extends StatelessWidget {
   final String text;
   final Color color;
   final bool filled;
-  const InfoStrip({super.key, required this.icon, required this.text, required this.color, this.filled = false});
+  final Widget? trailing;
+  const InfoStrip({super.key, required this.icon, required this.text, required this.color, this.filled = false, this.trailing});
 
   @override
   Widget build(BuildContext context) {
@@ -46,31 +48,109 @@ class InfoStrip extends StatelessWidget {
         Icon(icon, color: fore, size: 26),
         const SizedBox(width: 10),
         Expanded(child: Text(text, style: RiderText.body.copyWith(color: fore, fontWeight: filled ? FontWeight.w800 : null))),
+        if (trailing != null) ...[const SizedBox(width: 10), trailing!],
       ]),
     );
   }
 }
 
 /// A small rounded chip: optional icon and a short text, tinted with [color].
+/// With [count] the number counts up and [text] is the label after it.
 class Pill extends StatelessWidget {
   final IconData? icon;
   final String text;
+  final int? count;
   final Color color;
-  const Pill({super.key, this.icon, required this.text, required this.color});
+  const Pill({super.key, this.icon, required this.text, required this.color, this.count});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: 0.6)),
+  Widget build(BuildContext context) {
+    final style = RiderText.tiny.copyWith(color: color, fontWeight: FontWeight.w800);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 4)],
+        Flexible(
+          child: count == null
+              ? Text(text, style: style)
+              : CountUp(value: count!, format: (v) => '$v $text', style: style),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 4)],
-          Flexible(child: Text(text, style: RiderText.tiny.copyWith(color: color, fontWeight: FontWeight.w800))),
-        ]),
-      );
+      ]),
+    );
+  }
+}
+
+/// A small dot that gently pulses, used for "waiting to sync".
+class PulsingDot extends StatefulWidget {
+  final Color color;
+  final double size;
+  const PulsingDot({super.key, this.color = RiderColors.warn, this.size = 12});
+
+  @override
+  State<PulsingDot> createState() => _PulsingDotState();
+}
+
+class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween(begin: 0.35, end: 1.0).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
+      child: ScaleTransition(
+        scale: Tween(begin: 0.8, end: 1.15).animate(_controller),
+        child: Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+        ),
+      ),
+    );
+  }
+}
+
+/// A rounded box that pulses while the route loads.
+class SkeletonBox extends StatefulWidget {
+  final double height;
+  const SkeletonBox({super.key, required this.height});
+
+  @override
+  State<SkeletonBox> createState() => _SkeletonBoxState();
+}
+
+class _SkeletonBoxState extends State<SkeletonBox> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween(begin: 0.4, end: 0.9).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
+      child: Container(
+        height: widget.height,
+        decoration: BoxDecoration(color: RiderColors.raised, borderRadius: BorderRadius.circular(20)),
+      ),
+    );
+  }
 }
 
 /// The brand logo on a white rounded plate, so the navy logo shows on dark.

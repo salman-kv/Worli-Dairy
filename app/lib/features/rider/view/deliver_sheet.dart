@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../../core/format.dart';
@@ -42,6 +43,11 @@ class _DeliverSheetState extends State<_DeliverSheet> {
       _photoFailed = photo == null && _photo == null;
       _photo = photo ?? _photo;
     });
+  }
+
+  void _change(int by) {
+    HapticFeedback.selectionClick();
+    setState(() => _bottles += by);
   }
 
   Future<void> _confirm() async {
@@ -155,19 +161,23 @@ class _DeliverSheetState extends State<_DeliverSheet> {
         width: 72,
         height: 64,
         child: FilledButton.tonal(
-          onPressed: _bottles > 0 && !_busy ? () => setState(() => _bottles--) : null,
+          onPressed: _bottles > 0 && !_busy ? () => _change(-1) : null,
           style: FilledButton.styleFrom(minimumSize: const Size(72, 64)),
           child: const Icon(Icons.remove, size: 32),
         ),
       ),
       Expanded(
-        child: Text('$_bottles', textAlign: TextAlign.center, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800)),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: FadeTransition(opacity: animation, child: child)),
+          child: Text('$_bottles', key: ValueKey(_bottles), textAlign: TextAlign.center, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800)),
+        ),
       ),
       SizedBox(
         width: 72,
         height: 64,
         child: FilledButton.tonal(
-          onPressed: _bottles < 99 && !_busy ? () => setState(() => _bottles++) : null,
+          onPressed: _bottles < 99 && !_busy ? () => _change(1) : null,
           style: FilledButton.styleFrom(minimumSize: const Size(72, 64)),
           child: const Icon(Icons.add, size: 32),
         ),

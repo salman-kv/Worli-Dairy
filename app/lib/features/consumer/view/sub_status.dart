@@ -52,14 +52,14 @@ class StatusRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: EdgeInsets.fromLTRB(12, 0, actionLabel == null ? 12 : 4, 0),
-      constraints: const BoxConstraints(minHeight: 44),
+      constraints: const BoxConstraints(minHeight: 48),
       decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(width: 8),
           Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: color))),
-          if (actionLabel != null) TextButton(onPressed: onAction, child: Text(actionLabel!)),
+          if (actionLabel != null) TextButton(onPressed: onAction, style: TextButton.styleFrom(minimumSize: const Size(56, 48)), child: Text(actionLabel!)),
         ],
       ),
     );

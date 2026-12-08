@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/format.dart';
+import '../../../core/motion.dart';
+import 'admin_loading.dart';
 import '../../../core/theme.dart';
 import '../../../repositories/admin_repository.dart';
 import '../../../repositories/catalog_repository.dart';
@@ -30,15 +32,23 @@ class HomePage extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 const SectionHeader(title: 'Home', subtitle: 'Live view of today. Updates as riders work.'),
-                _HeroMetric(s),
+                Staggered(index: 0, child: _HeroMetric(s)),
                 const SizedBox(height: 16),
-                _SmallStats(s),
+                Staggered(index: 1, child: _SmallStats(s)),
                 const SizedBox(height: 24),
                 const SubHeading("Today's delivery status"),
                 if (s.routes.isEmpty)
-                  const EmptyState(icon: Icons.two_wheeler, text: 'No riders yet. Add one in the Riders section.')
+                  const EmptyState(
+                    icon: Icons.two_wheeler,
+                    text: 'No riders yet.',
+                    hint: 'Add one in the Riders section.',
+                  )
                 else
-                  for (final r in s.routes) Padding(padding: const EdgeInsets.only(bottom: 12), child: _RouteCard(r)),
+                  for (var i = 0; i < s.routes.length; i++)
+                    Staggered(
+                      index: i + 2,
+                      child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _RouteCard(s.routes[i])),
+                    ),
               ],
             );
           },
@@ -64,23 +74,31 @@ class _HeroMetric extends StatelessWidget {
         children: [
           const Text('DELIVERED TODAY', style: TextStyle(color: Colors.white70, fontSize: 13, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(children: [
-              TextSpan(text: '${s.delivered}', style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w700)),
-              TextSpan(text: ' of ${s.total} stops', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
-              TextSpan(text: '  (${s.percent}%)', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
-            ]),
-            style: const TextStyle(color: Colors.white, height: 1.15),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              CountUp(
+                value: s.delivered,
+                format: (v) => '$v',
+                style: const TextStyle(color: Colors.white, fontSize: 48, fontWeight: FontWeight.w700, height: 1.15),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: CountUp(
+                  value: s.percent,
+                  format: (v) => 'of ${s.total} stops  ($v%)',
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: s.total == 0 ? 0 : s.delivered / s.total,
-              minHeight: 12,
-              backgroundColor: Colors.white24,
-              color: AppColors.gold,
-            ),
+          AnimatedBar(
+            value: s.total == 0 ? 0 : s.delivered / s.total,
+            color: AppColors.gold,
+            background: Colors.white24,
+            height: 12,
           ),
           const SizedBox(height: 12),
           Text(
@@ -104,13 +122,15 @@ class _SmallStats extends StatelessWidget {
       _StatCard(
         icon: Icons.shopping_basket_outlined,
         label: "Tomorrow's orders",
-        value: rupees(s.tomorrowTotal),
+        value: s.tomorrowTotal,
+        format: rupees,
         note: '${s.tomorrowStops} stops',
       ),
       _StatCard(
         icon: Icons.account_balance_wallet_outlined,
         label: 'Low or negative wallets',
-        value: '$low',
+        value: low,
+        format: (v) => '$v',
         note: low == 0 ? 'All customers are topped up' : 'Customers to remind to recharge',
         alert: low > 0,
       ),
@@ -127,10 +147,18 @@ class _SmallStats extends StatelessWidget {
 class _StatCard extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String value;
+  final int value;
+  final String Function(int) format;
   final String note;
   final bool alert;
-  const _StatCard({required this.icon, required this.label, required this.value, required this.note, this.alert = false});
+  const _StatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.format,
+    required this.note,
+    this.alert = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +174,11 @@ class _StatCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: const TextStyle(color: AppColors.muted)),
-                  Text(value, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: alert ? AppColors.red : AppColors.ink)),
+                  CountUp(
+                    value: value,
+                    format: format,
+                    style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: alert ? AppColors.red : AppColors.ink),
+                  ),
                   Text(note, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
                 ],
               ),
@@ -203,14 +235,10 @@ class _SplitBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget part(int n, Color c) => n == 0 ? const SizedBox.shrink() : Expanded(flex: n, child: Container(height: 10, color: c));
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(5),
-      child: Row(children: [
-        part(r.delivered, AppColors.success),
-        part(r.pending, AppColors.gold),
-        part(r.notDelivered, AppColors.red),
-      ]),
+    return AnimatedBar(
+      value: r.total == 0 ? 0 : r.delivered / r.total,
+      color: AppColors.success,
+      background: AppColors.tile,
     );
   }
 }

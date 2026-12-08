@@ -51,14 +51,22 @@ class _AdminShellState extends State<AdminShell> {
   void _logout() => context.read<AuthBloc>().add(LogoutPressed());
 
   /// The page for the selected section. The key makes its Cubit start fresh.
-  Widget get _page => ContentColumn(key: ValueKey(_index), child: _sections[_index].page);
+  /// Switching sections cross-fades the old and new page.
+  Widget get _page => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 250),
+    layoutBuilder: (current, previous) =>
+        Stack(fit: StackFit.expand, alignment: Alignment.topCenter, children: [...previous, ?current]),
+    child: ContentColumn(key: ValueKey(_index), child: _sections[_index].page),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 800;
-      return wide ? _wideLayout() : _narrowLayout();
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 800;
+        return wide ? _wideLayout() : _narrowLayout();
+      },
+    );
   }
 
   /// Wide screens: a white rounded side panel with the logo, pages on the right.
@@ -85,14 +93,23 @@ class _AdminShellState extends State<AdminShell> {
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       children: [
                         for (var i = 0; i < _sections.length; i++)
-                          _NavItem(section: _sections[i], selected: i == _index, onTap: () => setState(() => _index = i)),
+                          _NavItem(
+                            section: _sections[i],
+                            selected: i == _index,
+                            onTap: () => setState(() => _index = i),
+                          ),
                       ],
                     ),
                   ),
                   const Divider(),
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                    title: Text(widget.profile.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                    title: Text(
+                      widget.profile.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
                     trailing: IconButton(onPressed: _logout, icon: const Icon(Icons.logout), tooltip: 'Log out'),
                   ),
                 ],
@@ -140,7 +157,10 @@ class _AdminShellState extends State<AdminShell> {
             Navigator.of(context).pop(); // close the drawer after choosing a section
           },
           children: [
-            const Padding(padding: EdgeInsets.fromLTRB(28, 28, 28, 4), child: Align(alignment: Alignment.centerLeft, child: BrandLogo(height: 56))),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(28, 28, 28, 4),
+              child: Align(alignment: Alignment.centerLeft, child: BrandLogo(height: 56)),
+            ),
             const Padding(
               padding: EdgeInsets.fromLTRB(28, 0, 28, 16),
               child: Text('Admin', style: TextStyle(fontSize: 13, color: AppColors.muted, letterSpacing: 1.2)),
@@ -166,22 +186,37 @@ class _NavItem extends StatelessWidget {
     final color = selected ? AppColors.navy : AppColors.ink;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Material(
-        color: selected ? AppColors.navyLight : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.navyLight : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            child: Row(
-              children: [
-                Icon(section.icon, size: 22, color: selected ? AppColors.navy : AppColors.muted),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(section.label, style: TextStyle(fontSize: 15.5, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: color)),
-                ),
-              ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            hoverColor: AppColors.navy.withValues(alpha: 0.06),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                children: [
+                  Icon(section.icon, size: 22, color: selected ? AppColors.navy : AppColors.muted),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      section.label,
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

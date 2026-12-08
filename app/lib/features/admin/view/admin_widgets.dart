@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/motion.dart';
 import '../../../core/theme.dart';
+import 'admin_loading.dart';
 
 /// Buttons inside rows and dialogs must not stretch to full width
 /// (the app theme makes buttons full width by default).
@@ -72,35 +74,46 @@ class SubHeading extends StatelessWidget {
       );
 }
 
+/// Shown while a page loads: pulsing grey boxes that hint at the layout.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(child: CircularProgressIndicator());
+  Widget build(BuildContext context) => const SkeletonList();
 }
 
-/// Friendly empty list message.
+/// Soft navy tint shown when the mouse is over a tappable card (web).
+final Color hoverTint = AppColors.navy.withValues(alpha: 0.05);
+
+/// Friendly empty list message, with an optional hint about what to do next.
 class EmptyState extends StatelessWidget {
   final IconData icon;
   final String text;
-  const EmptyState({super.key, required this.icon, required this.text});
+  final String? hint;
+  const EmptyState({super.key, required this.icon, required this.text, this.hint});
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 84,
-                height: 84,
-                decoration: const BoxDecoration(color: AppColors.navyLight, shape: BoxShape.circle),
-                child: Icon(icon, size: 40, color: AppColors.navy.withValues(alpha: 0.7)),
-              ),
-              const SizedBox(height: 14),
-              Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.4, color: AppColors.muted)),
-            ],
+        child: FadeSlideIn(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 84,
+                  height: 84,
+                  decoration: const BoxDecoration(color: AppColors.navyLight, shape: BoxShape.circle),
+                  child: Icon(icon, size: 40, color: AppColors.navy.withValues(alpha: 0.7)),
+                ),
+                const SizedBox(height: 14),
+                Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.4, color: AppColors.muted)),
+                if (hint != null) ...[
+                  const SizedBox(height: 6),
+                  Text(hint!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, height: 1.4, color: AppColors.muted)),
+                ],
+              ],
+            ),
           ),
         ),
       );

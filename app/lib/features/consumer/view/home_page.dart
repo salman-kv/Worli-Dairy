@@ -12,6 +12,8 @@ import '../cutoff_text.dart';
 import 'common.dart';
 import 'complaint_sheet.dart';
 import 'create_subscription_page.dart';
+import 'entrance.dart';
+import 'skeleton.dart';
 import 'home_cards.dart';
 import 'home_header.dart';
 import 'home_wallet_card.dart';
@@ -35,7 +37,7 @@ class HomePage extends StatelessWidget {
         child: BlocBuilder<HomeCubit, HomeState>(
           builder: (context, state) {
             if (state.loading || state.error != null || state.profile == null) {
-              return LoadingOrError(loading: state.loading, error: state.error);
+              return SkeletonOrError(loading: state.loading, error: state.error);
             }
             return _content(context, state);
           },
@@ -52,35 +54,31 @@ class HomePage extends StatelessWidget {
     final offers = [for (final o in state.usableOffers) if (hasPlan || o.id != trial?.id) o];
     final today = state.todayStatus;
 
+    // Each main card fades in a little after the one above it.
+    var step = 0;
+    Widget card(Widget child) => Padding(padding: const EdgeInsets.only(bottom: 16), child: enter(step++, child));
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
       children: [
-        HomeHeader(greeting: _greeting(state.now), name: state.profile!.name),
-        const SizedBox(height: 16),
-        HomeWalletCard(state: state, onRecharge: () => _recharge(context)),
-        if (state.lowBalance || (state.profile?.balance ?? 0) < 0) ...[
-          const SizedBox(height: 16),
-          LowBalanceBanner(daysCovered: state.daysCovered, onRecharge: () => _recharge(context)),
-        ],
-        const SizedBox(height: 16),
+        card(HomeHeader(greeting: _greeting(state.now), name: state.profile!.name)),
+        card(HomeWalletCard(state: state, onRecharge: () => _recharge(context))),
+        if (state.lowBalance || (state.profile?.balance ?? 0) < 0)
+          card(LowBalanceBanner(daysCovered: state.daysCovered, onRecharge: () => _recharge(context))),
         if (!hasPlan)
-          _welcome(context, trial)
+          card(_welcome(context, trial))
         else ...[
-          TodayCard(info: today, settings: state.settings, onComplain: () => _complain(context)),
-          const SizedBox(height: 16),
-          TomorrowCard(
+          card(TodayCard(info: today, settings: state.settings, onComplain: () => _complain(context))),
+          card(TomorrowCard(
             state: state,
             onSkip: () => skipTomorrowFlow(context, now: DateTime.now(), settings: state.settings, skip: cubit.skipDay),
             onAddOne: () => _addOne(context, state),
-          ),
-          const SizedBox(height: 16),
-          StreakCard(state: state, onClaim: (m) => _claim(context, m)),
-          const SizedBox(height: 16),
-          BottlesCard(due: state.profile!.bottlesDue),
+          )),
+          card(StreakCard(state: state, onClaim: (m) => _claim(context, m))),
+          card(BottlesCard(due: state.profile!.bottlesDue)),
         ],
-        if (offers.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Card(
+        if (offers.isNotEmpty)
+          card(Card(
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -92,8 +90,7 @@ class HomePage extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ],
+          )),
       ],
     );
   }
