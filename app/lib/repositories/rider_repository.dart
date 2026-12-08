@@ -12,8 +12,18 @@ class RiderRepository {
   RiderRepository(this.db);
 
   /// Tells the server this rider is online. Used to check late offline syncs.
-  Future<void> heartbeat(String riderPhone) =>
-      db.riderStatus.doc(riderPhone).set({'lastSeen': FieldValue.serverTimestamp()});
+  ///
+  /// It is a transaction on purpose: transactions need the server, so this
+  /// FAILS when offline instead of being queued. A queued heartbeat would get
+  /// the time it finally syncs, which would wrongly look like "last seen
+  /// after the offline deliveries". Callers should ignore the error.
+  Future<void> heartbeat(String riderPhone) {
+    final ref = db.riderStatus.doc(riderPhone);
+    return db.fs.runTransaction((tx) async {
+      await tx.get(ref);
+      tx.set(ref, {'lastSeen': FieldValue.serverTimestamp()});
+    });
+  }
 
   /// Delivered: saves the proof, charges the wallet and counts bottles.
   Future<void> markDelivered(

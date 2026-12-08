@@ -31,6 +31,13 @@ class RouteRepository {
       .snapshots()
       .map((s) => [for (final d in s.docs) Delivery.fromMap(d.id, d.data())]);
 
+  /// Ids of deliveries on [day] that are saved on this phone but not yet
+  /// confirmed by the server (offline writes waiting to sync).
+  Stream<Set<String>> watchUnsyncedDeliveryIds(String day) => db.deliveries
+      .where('day', isEqualTo: day)
+      .snapshots(includeMetadataChanges: true)
+      .map((s) => {for (final d in s.docs) if (d.metadata.hasPendingWrites) d.id});
+
   /// Stops for [day]. Leave [riderPhone] empty to get every route.
   Stream<List<Stop>> watchStops(String day, {String? riderPhone}) {
     return Rx.combineLatest5<List<Profile>, List<Subscription>, List<AddOn>, List<Delivery>, List<Product>, List<Stop>>(
