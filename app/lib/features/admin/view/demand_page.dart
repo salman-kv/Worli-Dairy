@@ -1,0 +1,182 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/format.dart';
+import '../../../core/theme.dart';
+import '../../../repositories/catalog_repository.dart';
+import '../../../repositories/route_repository.dart';
+import '../cubit/demand_cubit.dart';
+import 'admin_widgets.dart';
+
+/// Tomorrow's procurement and packing sheet.
+class DemandPage extends StatelessWidget {
+  const DemandPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+        create: (c) => DemandCubit(routes: c.read<RouteRepository>(), catalog: c.read<CatalogRepository>()),
+        child: BlocBuilder<DemandCubit, DemandState>(
+          builder: (context, s) {
+            if (s.loading) return const LoadingView();
+            if (s.error != null) return ErrorView(s.error!);
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                SectionHeader(
+                  title: 'Demand for ${prettyDay(s.day)}',
+                  subtitle: 'What to buy and pack for tomorrow. Customer skips are already taken out.',
+                  action: s.totals.isEmpty
+                      ? null
+                      : OutlinedButton.icon(
+                          style: compactOutlined,
+                          onPressed: () => _showCsv(context, s.toCsv()),
+                          icon: const Icon(Icons.download),
+                          label: const Text('Export CSV'),
+                        ),
+                ),
+                _StatusBanner(s),
+                const SizedBox(height: 16),
+                if (s.totals.isEmpty)
+                  const EmptyState(icon: Icons.inventory_2_outlined, text: 'Nothing is ordered for tomorrow yet.')
+                else ...[
+                  _TotalsCard(s),
+                  const SizedBox(height: 24),
+                  Text('Packing by rider', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 12),
+                  for (final p in s.packs) Padding(padding: const EdgeInsets.only(bottom: 12), child: _PackCard(p)),
+                ],
+              ],
+            );
+          },
+        ),
+      );
+
+  void _showCsv(BuildContext context, String csv) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Demand sheet (CSV)'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(child: SelectableText(csv, style: const TextStyle(fontFamily: 'monospace', fontSize: 13))),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+          FilledButton.icon(
+            style: compactFilled,
+            icon: const Icon(Icons.copy),
+            label: const Text('Copy to clipboard'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: csv));
+              if (dialogContext.mounted) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('CSV copied to clipboard')));
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBanner extends StatelessWidget {
+  final DemandState s;
+  const _StatusBanner(this.s);
+
+  @override
+  Widget build(BuildContext context) {
+    final locked = s.locked;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: locked ? AppColors.greenLight : AppColors.goldLight,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Icon(locked ? Icons.lock : Icons.lock_open, color: locked ? AppColors.green : const Color(0xFF8A6100)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  locked ? 'LOCKED' : 'Open until ${s.cutoffLabel}, may still change',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: locked ? AppColors.green : const Color(0xFF8A6100)),
+                ),
+                Text(
+                  locked
+                      ? 'Orders for tomorrow are closed. Safe to buy and pack.'
+                      : 'Customers can still skip or add items. Check again after the cutoff before buying.',
+                  style: const TextStyle(color: AppColors.ink),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TotalsCard extends StatelessWidget {
+  final DemandState s;
+  const _TotalsCard(this.s);
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Total to procure (${s.stopCount} stops)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final e in s.totals.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(child: Text(e.key, style: const TextStyle(fontSize: 16))),
+                  Text('${e.value}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.green)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PackCard extends StatelessWidget {
+  final RiderPack pack;
+  const _PackCard(this.pack);
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.two_wheeler, color: AppColors.green),
+              const SizedBox(width: 8),
+              Expanded(child: Text(pack.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+              Text('${pack.stops} stops', style: const TextStyle(color: AppColors.muted)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final e in pack.totals.entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                Expanded(child: Text(e.key)),
+                Text('${e.value}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+}

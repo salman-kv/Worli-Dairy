@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/format.dart';
+import '../../../core/theme.dart';
+import '../../../repositories/admin_repository.dart';
+import '../../../repositories/catalog_repository.dart';
+import '../../../repositories/route_repository.dart';
+import '../cubit/home_cubit.dart';
+import 'admin_widgets.dart';
+
+/// Dashboard. The one number at the top is "delivered today": a stop that is
+/// delivered means the milk arrived (happy customer), it was billed (revenue)
+/// and nothing was wasted. One figure that tells how the day is going.
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+        create: (c) => HomeCubit(
+          routes: c.read<RouteRepository>(),
+          catalog: c.read<CatalogRepository>(),
+          admin: c.read<AdminRepository>(),
+        ),
+        child: BlocBuilder<HomeCubit, HomeState>(
+          builder: (context, s) {
+            if (s.loading) return const LoadingView();
+            if (s.error != null) return ErrorView(s.error!);
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                const SectionHeader(title: 'Home', subtitle: 'Live view of today. Updates as riders work.'),
+                _HeroMetric(s),
+                const SizedBox(height: 16),
+                _SmallStats(s),
+                const SizedBox(height: 24),
+                Text("Today's delivery status", style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 12),
+                if (s.routes.isEmpty)
+                  const EmptyState(icon: Icons.two_wheeler, text: 'No riders yet. Add one in the Riders section.')
+                else
+                  for (final r in s.routes) Padding(padding: const EdgeInsets.only(bottom: 12), child: _RouteCard(r)),
+              ],
+            );
+          },
+        ),
+      );
+}
+
+/// The single most important number.
+class _HeroMetric extends StatelessWidget {
+  final HomeState s;
+  const _HeroMetric(this.s);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(color: AppColors.green, borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Delivered today: ${s.delivered} of ${s.total} stops (${s.percent}%)',
+            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: s.total == 0 ? 0 : s.delivered / s.total,
+              minHeight: 14,
+              backgroundColor: Colors.white24,
+              color: AppColors.gold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            s.total == 0 ? 'No stops planned for today.' : 'Every delivered stop means milk reached the door, was billed, and was not wasted.',
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SmallStats extends StatelessWidget {
+  final HomeState s;
+  const _SmallStats(this.s);
+
+  @override
+  Widget build(BuildContext context) {
+    final low = s.lowBalanceCustomers;
+    final cards = [
+      _StatCard(
+        icon: Icons.shopping_basket_outlined,
+        label: "Tomorrow's orders",
+        value: rupees(s.tomorrowTotal),
+        note: '${s.tomorrowStops} stops',
+      ),
+      _StatCard(
+        icon: Icons.account_balance_wallet_outlined,
+        label: 'Low or negative wallets',
+        value: '$low',
+        note: low == 0 ? 'All customers are topped up' : 'Customers to remind to recharge',
+        alert: low > 0,
+      ),
+    ];
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth < 560) {
+        return Column(children: [cards[0], const SizedBox(height: 12), cards[1]]);
+      }
+      return Row(children: [Expanded(child: cards[0]), const SizedBox(width: 12), Expanded(child: cards[1])]);
+    });
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String note;
+  final bool alert;
+  const _StatCard({required this.icon, required this.label, required this.value, required this.note, this.alert = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: InfoCard(
+        child: Row(
+          children: [
+            Icon(icon, size: 36, color: alert ? AppColors.red : AppColors.green),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(color: AppColors.muted)),
+                  Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: alert ? AppColors.red : AppColors.ink)),
+                  Text(note, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One rider's route today: delivered / pending / not delivered.
+class _RouteCard extends StatelessWidget {
+  final RouteStatus r;
+  const _RouteCard(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.two_wheeler, color: AppColors.green),
+              const SizedBox(width: 8),
+              Expanded(child: Text(r.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+              Text('${r.total} stops', style: const TextStyle(color: AppColors.muted)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Pill('${r.delivered} delivered', color: AppColors.green, background: AppColors.greenLight),
+              Pill('${r.pending} pending', color: const Color(0xFF8A6100), background: AppColors.goldLight),
+              Pill('${r.notDelivered} not delivered', color: AppColors.red, background: AppColors.redLight),
+            ],
+          ),
+          if (r.total > 0) ...[
+            const SizedBox(height: 12),
+            _SplitBar(r),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SplitBar extends StatelessWidget {
+  final RouteStatus r;
+  const _SplitBar(this.r);
+
+  @override
+  Widget build(BuildContext context) {
+    Widget part(int n, Color c) => n == 0 ? const SizedBox.shrink() : Expanded(flex: n, child: Container(height: 10, color: c));
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(5),
+      child: Row(children: [
+        part(r.delivered, AppColors.green),
+        part(r.pending, AppColors.gold),
+        part(r.notDelivered, AppColors.red),
+      ]),
+    );
+  }
+}

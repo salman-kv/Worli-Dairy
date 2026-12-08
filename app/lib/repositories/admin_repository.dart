@@ -1,6 +1,7 @@
 import '../models/delivery.dart';
 import '../models/money.dart';
 import '../models/profile.dart';
+import '../models/subscription.dart';
 import 'db.dart';
 
 /// What the admin can do besides editing products, offers and settings
@@ -68,4 +69,21 @@ class AdminRepository {
     }
     return batch.commit();
   }
+
+  // ---- reading for the admin screens ----
+
+  Stream<List<Subscription>> watchSubscriptions() =>
+      db.subscriptions.snapshots().map((s) => [for (final d in s.docs) Subscription.fromMap(d.id, d.data())]);
+
+  /// Newest first.
+  Stream<List<LedgerEntry>> watchLedger(String customerPhone) => db.ledger
+      .where('customerId', isEqualTo: customerPhone)
+      .snapshots()
+      .map((s) => [for (final d in s.docs) LedgerEntry.fromMap(d.id, d.data())]..sort((a, b) => b.at.compareTo(a.at)));
+
+  Stream<Profile?> watchProfile(String phone) =>
+      db.users.doc(phone).snapshots().map((d) => d.exists ? Profile.fromMap(d.id, d.data()!) : null);
+
+  /// True if any account already uses this phone number.
+  Future<bool> userExists(String phone) async => (await db.users.doc(phone).get()).exists;
 }

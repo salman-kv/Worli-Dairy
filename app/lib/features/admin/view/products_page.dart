@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/format.dart';
+import '../../../core/theme.dart';
+import '../../../models/product.dart';
+import '../../../repositories/catalog_repository.dart';
+import '../cubit/products_cubit.dart';
+import 'admin_widgets.dart';
+
+const _categories = ['milk', 'curd', 'paneer', 'ghee', 'butter'];
+
+/// Product list with add, edit and an active switch.
+class ProductsPage extends StatelessWidget {
+  const ProductsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+        create: (c) => ProductsCubit(c.read<CatalogRepository>()),
+        child: BlocBuilder<ProductsCubit, ProductsState>(
+          builder: (context, s) {
+            if (s.loading) return const LoadingView();
+            if (s.error != null) return ErrorView(s.error!);
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                SectionHeader(
+                  title: 'Products',
+                  subtitle: 'Inactive products disappear from the shop but old orders keep working.',
+                  action: FilledButton.icon(
+                    style: compactFilled,
+                    onPressed: () => _edit(context, null),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add product'),
+                  ),
+                ),
+                if (s.products.isEmpty)
+                  const EmptyState(icon: Icons.local_drink_outlined, text: 'No products yet. Tap "Add product".')
+                else
+                  for (final p in s.products)
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: _ProductTile(p, onEdit: () => _edit(context, p))),
+              ],
+            );
+          },
+        ),
+      );
+
+  Future<void> _edit(BuildContext context, Product? existing) async {
+    final cubit = context.read<ProductsCubit>();
+    final result = await showDialog<Product>(context: context, builder: (_) => _ProductDialog(existing));
+    if (result == null || !context.mounted) return;
+    await guarded(context, () => cubit.save(result), success: existing == null ? 'Product added' : 'Product saved');
+  }
+}
+
+class _ProductTile extends StatelessWidget {
+  final Product p;
+  final VoidCallback onEdit;
+  const _ProductTile(this.p, {required this.onEdit});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        onTap: onEdit,
+        title: Text(p.title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: p.active ? AppColors.ink : AppColors.muted)),
+        subtitle: Text('${rupees(p.price)}  ·  ${p.category}${p.active ? '' : '  ·  inactive'}'),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Switch(
+              value: p.active,
+              onChanged: (v) => guarded(
+                context,
+                () => context.read<ProductsCubit>().setActive(p, v),
+                success: v ? '${p.title} is active' : '${p.title} is inactive',
+              ),
+            ),
+            IconButton(onPressed: onEdit, icon: const Icon(Icons.edit_outlined), tooltip: 'Edit'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Add or edit form. Returns the product, or null if cancelled.
+class _ProductDialog extends StatefulWidget {
+  final Product? existing;
+  const _ProductDialog(this.existing);
+
+  @override
+  State<_ProductDialog> createState() => _ProductDialogState();
+}
+
+class _ProductDialogState extends State<_ProductDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _unit = TextEditingController(text: widget.existing?.unit ?? '');
+  late final _price = TextEditingController(text: widget.existing?.price.toString() ?? '');
+  late String _category = _categories.contains(widget.existing?.category) ? widget.existing!.category : 'milk';
+  late bool _active = widget.existing?.active ?? true;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _unit.dispose();
+    _price.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_form.currentState!.validate()) return;
+    Navigator.pop(
+      context,
+      Product(
+        id: widget.existing?.id ?? '',
+        name: _name.text.trim(),
+        unit: _unit.text.trim(),
+        price: int.parse(_price.text.trim()),
+        category: _category,
+        active: _active,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String? required(String? v) => (v == null || v.trim().isEmpty) ? 'Required' : null;
+    return AlertDialog(
+      title: Text(widget.existing == null ? 'Add product' : 'Edit product'),
+      content: SizedBox(
+        width: 420,
+        child: Form(
+          key: _form,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Name (e.g. Cow Milk)'), validator: required),
+                const SizedBox(height: 12),
+                TextFormField(controller: _unit, decoration: const InputDecoration(labelText: 'Unit (e.g. 500 ml)'), validator: required),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _price,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Price in rupees', prefixText: '₹ '),
+                  validator: (v) {
+                    final n = int.tryParse((v ?? '').trim());
+                    return (n == null || n <= 0) ? 'Enter a whole number above 0' : null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: [for (final c in _categories) DropdownMenuItem(value: c, child: Text(c))],
+                  onChanged: (v) => setState(() => _category = v ?? _category),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Active'),
+                  subtitle: const Text('Customers can order it'),
+                  value: _active,
+                  onChanged: (v) => setState(() => _active = v),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(style: compactFilled, onPressed: _submit, child: const Text('Save')),
+      ],
+    );
+  }
+}
