@@ -3,3 +3,6 @@ firebase-debug.log
 *.log
 tools/seed/node_modules/
 .firebase/
+doc/*.json
+*adminsdk*.json
+*service-account*.json
