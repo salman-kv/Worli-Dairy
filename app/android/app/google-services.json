@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "375013829156",
+    "project_id": "worli-dairy-173f5",
+    "storage_bucket": "worli-dairy-173f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:375013829156:android:a862399212c3e6421986b1",
+        "android_client_info": {
+          "package_name": "com.worlidairy.worli_dairy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCm_FfQhVWBZq66XdVyynPDPsMVIOzmVqo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -21,8 +21,9 @@ import 'repositories/rider_repository.dart';
 import 'repositories/route_repository.dart';
 import 'services.dart';
 
-/// Run with --dart-define=USE_EMULATOR=false to use the real Firebase project.
-const useEmulator = bool.fromEnvironment('USE_EMULATOR', defaultValue: true);
+/// The app uses the real Firebase project. Run with --dart-define=USE_EMULATOR=true
+/// to use a local Firebase emulator instead (needs Java 21 to run the emulator).
+const useEmulator = bool.fromEnvironment('USE_EMULATOR', defaultValue: false);
 const emulatorHost = String.fromEnvironment('EMULATOR_HOST', defaultValue: 'localhost');
 
 Future<void> main() async {
