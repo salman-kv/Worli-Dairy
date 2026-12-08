@@ -123,6 +123,23 @@ class CustomerRepository {
   Future<void> resume(Subscription s) =>
       db.subscriptions.doc(s.id).update({'pauseFrom': null, 'pauseTo': null});
 
+  /// Ends a vacation early. Days that are already locked stay paused;
+  /// deliveries start again on the first day still editable.
+  Future<void> resumeEarly(Subscription s, DateTime now, DairySettings settings) {
+    final first = IstTime.dayId(OrderRules.firstEditableDay(now, settings));
+    final from = s.pauseFrom;
+    if (from == null || from.compareTo(first) >= 0) return resume(s);
+    final lastPausedDay = IstTime.dayId(IstTime.addDays(IstTime.parseDay(first), -1));
+    return db.subscriptions.doc(s.id).update({'pauseTo': lastPausedDay});
+  }
+
+  /// Takes back a quantity change that has not started yet.
+  Future<void> undoQtyChange(Subscription s, DateTime now, DairySettings settings) async {
+    final from = s.newQtyFrom;
+    if (from != null) _mustBeEditable(from, now, settings, 'undo this change');
+    await db.subscriptions.doc(s.id).update({'newQty': null, 'newQtyFrom': null});
+  }
+
   /// New quantity starts on the first day still editable.
   Future<void> changeQty(Subscription s, int qty, DateTime now, DairySettings settings) {
     final from = IstTime.dayId(OrderRules.firstEditableDay(now, settings));

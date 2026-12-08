@@ -1,0 +1,184 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../core/format.dart';
+import '../../../core/ist_time.dart';
+import '../../../core/offer_rules.dart';
+import '../../../core/schedule_rules.dart';
+import '../../../core/theme.dart';
+import '../../../models/money.dart';
+import '../../../models/product.dart';
+import '../../../models/subscription.dart';
+import '../cubit/plans_cubit.dart';
+import '../cutoff_text.dart';
+import 'common.dart';
+
+/// Create a subscription: product, quantity, frequency, start date.
+/// A live trial offer and its saving are shown BEFORE the customer confirms.
+class CreateSubscriptionPage extends StatefulWidget {
+  final Product? product;
+  const CreateSubscriptionPage({super.key, this.product});
+
+  /// Opens the page. The cubit is passed along because pushed pages sit
+  /// outside the shell's widget tree.
+  static void open(BuildContext context, {Product? product}) {
+    final cubit = context.read<PlansCubit>();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => BlocProvider.value(value: cubit, child: CreateSubscriptionPage(product: product)),
+    ));
+  }
+
+  @override
+  State<CreateSubscriptionPage> createState() => _CreateSubscriptionPageState();
+}
+
+class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
+  Product? _product;
+  int _qty = 1;
+  Frequency _frequency = Frequency.daily;
+  final Set<int> _weekdays = {};
+  String? _startDay; // null = first editable day
+  bool _busy = false;
+
+  static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  Future<void> _pickDate(String firstId) async {
+    final first = IstTime.parseDay(firstId);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(first.year, first.month, first.day),
+      firstDate: DateTime(first.year, first.month, first.day),
+      lastDate: DateTime(first.year + 1, first.month, first.day),
+      helpText: 'Start date. Earliest: ${prettyDay(firstId)}',
+    );
+    if (picked != null) setState(() => _startDay = IstTime.dayId(DateTime.utc(picked.year, picked.month, picked.day)));
+  }
+
+  /// The trial saving for the current choices, or null when no offer applies.
+  ({Offer offer, int saving, int deliveries})? _trial(PlansState state, Product p, String startDay) {
+    final offer = state.trialOffer;
+    if (offer == null) return null;
+    // Count the delivery days inside the trial window for this frequency.
+    final plan = Subscription(
+        id: '', customerId: '', productId: p.id, qty: _qty, frequency: _frequency, weekdays: _weekdays.toList(), startDay: startDay);
+    var deliveries = 0;
+    for (var i = 0; i < offer.trialDays; i++) {
+      final day = IstTime.dayId(IstTime.addDays(IstTime.parseDay(startDay), i));
+      if (ScheduleRules.isScheduled(plan, day)) deliveries++;
+    }
+    return (offer: offer, saving: OfferRules.trialDiscount(offer, p.price * _qty) * deliveries, deliveries: deliveries);
+  }
+
+  Future<void> _confirm(PlansState state, Product p, String startDay, Offer? offer) async {
+    if (_frequency == Frequency.weekdays && _weekdays.isEmpty) {
+      showMsg(context, 'Pick at least one weekday.');
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() => _busy = true);
+    final error = await context.read<PlansCubit>().create(
+          product: p,
+          qty: _qty,
+          frequency: _frequency,
+          weekdays: _weekdays.toList()..sort(),
+          startDay: startDay,
+          trialOffer: offer,
+        );
+    if (!mounted) return;
+    if (error != null) {
+      setState(() => _busy = false);
+      showMsg(context, error);
+      return;
+    }
+    navigator.pop();
+    messenger.showSnackBar(SnackBar(content: Text('Subscription started. First delivery: ${prettyDay(startDay)}.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<PlansCubit>().state;
+    final products = state.activeProducts;
+    final now = DateTime.now();
+    final firstId = firstEditableId(now, state.settings);
+    var startDay = _startDay ?? firstId;
+    if (startDay.compareTo(firstId) < 0) startDay = firstId; // the cutoff passed while this page was open
+    final product = _product ?? widget.product ?? (products.isEmpty ? null : products.first);
+    final trial = product == null ? null : _trial(state, product, startDay);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('New subscription')),
+      body: product == null
+          ? const LoadingOrError(loading: false, error: 'No products are available right now.')
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              children: [
+                DropdownButtonFormField<Product>(
+                  initialValue: products.firstWhere((p) => p.id == product.id, orElse: () => product),
+                  decoration: const InputDecoration(labelText: 'Product'),
+                  items: [for (final p in products) DropdownMenuItem(value: p, child: Text('${p.title}  (${rupees(p.price)})'))],
+                  onChanged: (p) => setState(() => _product = p),
+                ),
+                const SectionTitle('Quantity per delivery'),
+                QtyStepper(value: _qty, onChanged: (v) => setState(() => _qty = v)),
+                const SectionTitle('How often'),
+                SegmentedButton<Frequency>(
+                  segments: const [
+                    ButtonSegment(value: Frequency.daily, label: Text('Daily')),
+                    ButtonSegment(value: Frequency.alternate, label: Text('Alternate')),
+                    ButtonSegment(value: Frequency.weekdays, label: Text('Weekdays')),
+                  ],
+                  selected: {_frequency},
+                  onSelectionChanged: (s) => setState(() => _frequency = s.first),
+                ),
+                if (_frequency == Frequency.weekdays) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (var d = 1; d <= 7; d++)
+                        FilterChip(
+                          label: Text(_dayNames[d - 1]),
+                          selected: _weekdays.contains(d),
+                          onSelected: (on) => setState(() => on ? _weekdays.add(d) : _weekdays.remove(d)),
+                        ),
+                    ],
+                  ),
+                ],
+                const SectionTitle('Start date'),
+                OutlinedButton.icon(
+                  onPressed: () => _pickDate(firstId),
+                  icon: const Icon(Icons.calendar_today),
+                  label: Text(longDay(startDay)),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  startDay == firstId ? appliesText(now, state.settings) : 'Your first delivery is on ${prettyDay(startDay)}.',
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 16),
+                if (trial != null)
+                  InfoBanner(
+                    icon: Icons.local_offer,
+                    color: AppColors.gold,
+                    background: AppColors.goldLight,
+                    text: 'First ${trial.offer.trialDays} days at ${rupees(trial.offer.trialDayPrice)}/day, '
+                        'you save ${rupees(trial.saving)}'
+                        '${trial.deliveries < trial.offer.trialDays ? ' (${trial.deliveries} deliveries in that time)' : ''}.',
+                  ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _busy ? null : () => _confirm(state, product, startDay, trial?.offer),
+                  child: Text(_busy ? 'Starting...' : 'Confirm subscription'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Each delivery costs ${rupees(product.price * _qty)} from your wallet. You can skip, pause or cancel any time.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+              ],
+            ),
+    );
+  }
+}
