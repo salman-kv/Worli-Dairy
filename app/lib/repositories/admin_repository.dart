@@ -1,3 +1,4 @@
+import '../core/format.dart';
 import '../models/delivery.dart';
 import '../models/money.dart';
 import '../models/profile.dart';
@@ -62,7 +63,7 @@ class AdminRepository {
           customerId: c.customerId,
           type: LedgerType.refund,
           amount: refund,
-          note: 'Refund for complaint ${c.day}',
+          note: 'Refund for complaint, ${prettyDay(c.day)}',
           at: DateTime.now(),
         ),
       );

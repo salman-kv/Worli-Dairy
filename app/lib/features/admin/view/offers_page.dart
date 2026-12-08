@@ -101,7 +101,7 @@ class _OfferCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${stats.customers} customers used it  ·  ${rupees(stats.discount)} discount given',
+                  '${stats.customers} ${stats.customers == 1 ? 'customer' : 'customers'} used it  ·  ${rupees(stats.discount)} discount given',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),

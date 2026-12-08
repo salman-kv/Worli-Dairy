@@ -103,7 +103,10 @@ class _CreateSubscriptionPageState extends State<CreateSubscriptionPage> {
     final firstId = firstEditableId(now, state.settings);
     var startDay = _startDay ?? firstId;
     if (startDay.compareTo(firstId) < 0) startDay = firstId; // the cutoff passed while this page was open
-    final product = _product ?? widget.product ?? (products.isEmpty ? null : products.first);
+    // Default to a milk product: a daily subscription to ghee makes little sense.
+    final milk = products.where((p) => p.category == 'milk');
+    final fallback = milk.isNotEmpty ? milk.first : (products.isEmpty ? null : products.first);
+    final product = _product ?? widget.product ?? fallback;
     final trial = product == null ? null : _trial(state, product, startDay);
 
     return Scaffold(

@@ -107,7 +107,8 @@ class BottlesCard extends StatelessWidget {
 }
 
 /// The trial offer shown to a customer with no subscription yet.
-String trialOfferText(Offer o) => '${o.name}: first ${o.trialDays} days at ${rupees(o.trialDayPrice)} a day';
+String trialOfferText(Offer o) =>
+    'New here? Pay just ${rupees(o.trialDayPrice)} a day for your first ${o.trialDays} days.';
 
 /// Cutoff message box used on Plans.
 class CutoffBanner extends StatelessWidget {
