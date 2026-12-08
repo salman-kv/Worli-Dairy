@@ -152,7 +152,15 @@ service cloud.firestore {
     // ---------- offer usage counters ----------
     match /offerUsage/{id} {
       allow read: if signedIn() && (isStaff() || resource.data.customerId == phone());
-      allow write: if isStaff() || isMe(request.resource.data.customerId);
+      // A customer may add exactly one use at a time and never go past the
+      // offer's per-customer limit. Staff (rider saving a trial day, admin) are trusted.
+      function usesBefore() { return resource == null ? 0 : resource.data.count; }
+      allow create, update: if isStaff()
+        || (isMe(request.resource.data.customerId)
+            && id == request.resource.data.offerId + '_' + phone()
+            && request.resource.data.count == usesBefore() + 1
+            && request.resource.data.count <= get(/databases/$(database)/documents/offers/$(request.resource.data.offerId)).data.perCustomerLimit);
+      allow delete: if isAdmin();
     }
 
     // ---------- complaints ----------

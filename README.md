@@ -55,7 +55,7 @@ The free plan has no server code (Cloud Functions need a paid plan), so `firesto
 | No double charge | One delivery doc per stop, id `<day>_<phone>`, never updatable. Ledger is append-only with stable ids. |
 | Rider may charge only what was delivered | Ledger charge must match the delivery written in the same batch. |
 | No changes after the 8 PM cutoff | Rules refuse add-ons and skips for tomorrow after the cutoff. The app also says so before you try. |
-| Offers, streaks, prices | **Calculated in the app** with the same tested functions the rules' limits match. Rules cap amounts and ids (for example a reward id and amount must match its milestone) but cannot re-calculate. A real production version would move this to Cloud Functions. |
+| Offers, streaks, prices | **Calculated in the app** with the same tested functions the rules' limits match. Rules cap amounts and ids (for example a reward id and amount must match its milestone, and a customer can add only one offer use at a time, never past the offer's per-customer limit) but cannot re-calculate. A real production version would move this to Cloud Functions. |
 | Razorpay | **Mocked.** See below. |
 
 ## What I cut
