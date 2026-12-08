@@ -14,7 +14,7 @@ A daily milk subscription app with three roles: **Consumer**, **Rider** and **Ad
 
 Any other valid 10-digit number creates a new consumer account.
 
-**Links:** APK: _to add_ · Web app (admin and all roles): _to add_ · Screen recording: _to add_
+**Links:** Web app (all three roles, admin panel included): https://worli-dairy-173f5.web.app · APK: _to add_ · Screen recording: _to add_
 
 > **Testing tip.** The rider lockout is 7:00 AM IST, so at other times the rider's open stops show "Not delivered: missed delivery window". That is the required behaviour. To test marking Delivered, sign in as admin, open **Settings** and move the lockout time later (for example 11:59 PM). It is enforced by the server rules, not by the app.
 
@@ -84,10 +84,12 @@ With one more week: move wallet, offers, streaks and the lockout into Cloud Func
 cd app
 flutter pub get
 flutter test                                  # unit tests
-flutter run -d chrome --dart-define=USE_EMULATOR=false
-flutter build apk --dart-define=USE_EMULATOR=false
-flutter build web --dart-define=USE_EMULATOR=false
+flutter run -d chrome
+flutter build apk --release
+flutter build web
 ```
+
+The app talks to the Firebase project in `lib/firebase_options.dart` by default.
 
 Backend setup (Firebase project, once):
 1. Create a Firebase project, enable **Authentication → Email/Password** and **Firestore**.
