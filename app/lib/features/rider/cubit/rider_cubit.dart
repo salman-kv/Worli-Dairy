@@ -84,7 +84,6 @@ class RiderCubit extends Cubit<RiderState> {
       tomorrow: IstTime.tomorrowId(now),
       now: now,
       settings: state.settings,
-      showTomorrow: state.showTomorrow,
     ));
     _watchDays();
   }
@@ -103,9 +102,13 @@ class RiderCubit extends Cubit<RiderState> {
     } catch (_) {}
   }
 
-  // ---- view switches ----
-  void selectTomorrow(bool tomorrow) => emit(state.copyWith(showTomorrow: tomorrow, reordering: false));
+  /// Starts watching again after a load error ("Try again" button).
+  void retry() {
+    emit(state.copyWith(loaded: false, tomorrowLoaded: false, clearError: true));
+    _watchDays();
+  }
 
+  // ---- reorder ----
   void toggleReorder() => emit(state.copyWith(reordering: !state.reordering));
 
   // ---- load summary ----

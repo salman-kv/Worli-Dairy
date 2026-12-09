@@ -65,7 +65,7 @@ service cloud.firestore {
       allow update: if isAdmin()
         // customers: own details, trial offer, and balance (see README on limits)
         || (isMe(id) && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['name', 'address', 'instructions', 'balance', 'trialOfferId', 'trialDayPrice', 'trialFrom', 'trialTo'])
+              .hasOnly(['name', 'address', 'lat', 'lng', 'instructions', 'balance', 'trialOfferId', 'trialDayPrice', 'trialFrom', 'trialTo'])
             && request.resource.data.balance >= resource.data.balance)
         // riders: only for customers on their own route
         || (isRider() && resource.data.riderId == phone()

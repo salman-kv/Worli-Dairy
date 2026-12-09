@@ -79,6 +79,14 @@ const names = [
   'Ayaan Bhatt', 'Navya Reddy', 'Rohan Chavan', 'Tara Kapoor', 'Dev Malhotra', 'Zoya Khan',
 ];
 const buildings = ['Shiv Sagar Estate', 'Lotus Court', 'Sea Breeze Apts', 'Annie Besant Heights', 'Poonam Residency'];
+// Where each seeded customer's door is (made up, but all on land around Worli, Lower
+// Parel and Mahalaxmi). They follow route order, so each rider's round makes sense.
+const doors = [
+  [19.0112, 72.8210], [19.0128, 72.8222], [19.0150, 72.8212], [19.0172, 72.8198], [19.0190, 72.8195],
+  [19.0140, 72.8250], [19.0118, 72.8240], [19.0100, 72.8252], [19.0085, 72.8230], [19.0100, 72.8156],
+  [19.0050, 72.8309], [19.0041, 72.8275], [18.9977, 72.8314], [18.9870, 72.8285], [18.9825, 72.8242],
+  [18.9987, 72.8126], [19.0105, 72.8199], [19.0096, 72.8208], [19.0264, 72.8342], [19.0420, 72.8381],
+];
 const instructionsList = [
   'Ring the bell once', 'Leave at the door', 'Hang the bag on the gate', 'Do not ring the bell, baby sleeping',
   'Call on arrival', 'Leave with the security guard',
@@ -167,14 +175,14 @@ async function main() {
 
   // Staff
   staff.forEach((s) => set(db.doc(`users/${s.phone}`), {
-    name: s.name, role: s.role, address: '', instructions: '', riderId: '', routeSeq: 0,
+    name: s.name, role: s.role, address: '', lat: null, lng: null, instructions: '', riderId: '', routeSeq: 0,
     balance: 0, bottlesDue: 0, joinedOn: todayId,
     trialOfferId: '', trialDayPrice: 0, trialFrom: '', trialTo: '',
   }));
 
   // The brand new account with no subscription
   set(db.doc('users/9000000099'), {
-    name: 'New Customer', role: 'consumer', address: 'Flat 101, Lotus Court, Worli, Mumbai',
+    name: 'New Customer', role: 'consumer', address: 'Flat 101, Lotus Court, Worli, Mumbai', lat: 19.0110, lng: 72.8185,
     instructions: '', riderId: '9100000001', routeSeq: 99, balance: 0, bottlesDue: 0, joinedOn: todayId,
     trialOfferId: '', trialDayPrice: 0, trialFrom: '', trialTo: '',
   });
@@ -213,6 +221,7 @@ async function main() {
     set(db.doc(`users/${phone}`), {
       name: names[i], role: 'consumer', riderId, routeSeq: i % 10 + 1,
       address: `Flat ${100 + n * 7}, ${buildings[i % buildings.length]}, Worli, Mumbai`,
+      lat: doors[i][0], lng: doors[i][1],
       instructions: instructionsList[i % instructionsList.length],
       balance: plan.balance, bottlesDue: n % 4, joinedOn: startDay,
       trialOfferId: '', trialDayPrice: 0, trialFrom: '', trialTo: '',

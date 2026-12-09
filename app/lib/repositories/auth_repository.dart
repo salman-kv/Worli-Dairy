@@ -74,10 +74,12 @@ class AuthRepository {
 
   Future<void> signOut() => auth.signOut();
 
-  Future<void> updateDetails(String phone, {String? name, String? address, String? instructions}) {
+  Future<void> updateDetails(String phone, {String? name, String? address, double? lat, double? lng, String? instructions}) {
     return db.users.doc(phone).update({
       if (name != null) 'name': name,
       if (address != null) 'address': address,
+      if (lat != null) 'lat': lat,
+      if (lng != null) 'lng': lng,
       if (instructions != null) 'instructions': instructions,
     });
   }

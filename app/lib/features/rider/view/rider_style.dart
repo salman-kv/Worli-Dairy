@@ -1,87 +1,84 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/brand.dart';
-import '../../../core/motion.dart';
 import '../../../core/shimmer.dart';
+import '../../../core/theme.dart';
 
-/// Colours that stay readable in the dark navy theme, at arm's length.
+/// Status colours for the rider screens. They are the same brand colours the
+/// consumer and admin apps use, so the three roles look like one product.
 class RiderColors {
-  static const done = Color(0xFF7BD389); // delivered / synced
-  static const warn = Color(0xFFF1C363); // pending, waiting, instructions (brand gold)
-  static const bad = Color(0xFFFF8A72); // not delivered
-  static const calm = Color(0xFFC3CBEA); // neutral info, not alarming
-  static const raised = Color(0xFF222C6B); // chips and buttons sitting on a card
-  static const disabledFill = Color(0xFF262E63); // disabled button background
-  static const disabledText = Color(0xFFB9C0DE); // disabled text, still readable
+  static const done = AppColors.success;
+  static const doneLight = AppColors.successLight;
+  static const warn = AppColors.rust; // text and icons on cream
+  static const warnLight = AppColors.goldLight;
+  static const bad = AppColors.red;
+  static const badLight = AppColors.redLight;
+  static const calm = AppColors.muted;
+  static const calmLight = AppColors.navyLight;
 }
 
-/// Text sizes used across the rider screens.
+/// Text sizes used across the rider screens. A little larger than the
+/// consumer app because they are read at arm's length, outdoors.
 class RiderText {
-  static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
-  static const body = TextStyle(fontSize: 18, fontWeight: FontWeight.w600);
-  static const small = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
-  static const tiny = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
+  static const title = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 22, fontWeight: FontWeight.w600, color: AppColors.ink);
+  static const body = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 17, fontWeight: FontWeight.w500, color: AppColors.ink);
+  static const small = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w500, color: AppColors.ink);
+  static const tiny = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.muted);
 }
 
-/// A rounded coloured strip with an icon and a line of text.
-/// With [filled] it is solid with dark text (the delivery instructions),
-/// which is the easiest thing to read in the dark.
+/// A rounded tinted box with an icon and a line of text: the delivery
+/// instructions, the offline note, the GPS line.
 class InfoStrip extends StatelessWidget {
   final IconData icon;
   final String text;
-  final Color color;
-  final bool filled;
+  final Color color; // icon and border colour
+  final Color background;
   final Widget? trailing;
-  const InfoStrip({super.key, required this.icon, required this.text, required this.color, this.filled = false, this.trailing});
+  const InfoStrip({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.color = RiderColors.warn,
+    this.background = RiderColors.warnLight,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final fore = filled ? const Color(0xFF1B1400) : color;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: filled ? color : color.withValues(alpha: 0.16),
+        color: background,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color, width: 1.5),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(children: [
-        Icon(icon, color: fore, size: 26),
+        Icon(icon, color: color, size: 24),
         const SizedBox(width: 10),
-        Expanded(child: Text(text, style: RiderText.body.copyWith(color: fore, fontWeight: filled ? FontWeight.w800 : null))),
+        Expanded(child: Text(text, style: RiderText.body.copyWith(fontWeight: FontWeight.w600))),
         if (trailing != null) ...[const SizedBox(width: 10), trailing!],
       ]),
     );
   }
 }
 
-/// A small rounded chip: optional icon and a short text, tinted with [color].
-/// With [count] the number counts up and [text] is the label after it.
+/// A small rounded chip: optional icon and a short text.
 class Pill extends StatelessWidget {
   final IconData? icon;
   final String text;
-  final int? count;
   final Color color;
-  const Pill({super.key, this.icon, required this.text, required this.color, this.count});
+  final Color background;
+  const Pill({super.key, this.icon, required this.text, required this.color, required this.background});
 
   @override
   Widget build(BuildContext context) {
-    final style = RiderText.tiny.copyWith(color: color, fontWeight: FontWeight.w800);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.6)),
-      ),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 4)],
-        Flexible(
-          child: count == null
-              ? Text(text, style: style)
-              : CountUp(value: count!, format: (v) => '$v $text', style: style),
-        ),
+        if (icon != null) ...[Icon(icon, size: 16, color: color), const SizedBox(width: 5)],
+        Flexible(child: Text(text, style: RiderText.tiny.copyWith(color: color, fontWeight: FontWeight.w700))),
       ]),
     );
   }
@@ -123,33 +120,147 @@ class _PulsingDotState extends State<PulsingDot> with SingleTickerProviderStateM
   }
 }
 
-/// The shape of a stop card (stop number, customer, address, item chips and
-/// the big Delivered button) in dark shimmer, shown while the route loads.
+/// The status of a stop: pending (gold), delivered (green) or not delivered (red).
+class StatusChip extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final Color color;
+  final Color background;
+  const StatusChip({super.key, required this.text, required this.icon, required this.color, required this.background});
+
+  const StatusChip.delivered({super.key, this.text = 'Delivered'})
+      : icon = Icons.check_circle,
+        color = RiderColors.done,
+        background = RiderColors.doneLight;
+  const StatusChip.notDelivered({super.key, this.text = 'Not delivered'})
+      : icon = Icons.cancel,
+        color = RiderColors.bad,
+        background = RiderColors.badLight;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 5),
+          Text(text, style: RiderText.tiny.copyWith(color: color, fontWeight: FontWeight.w700)),
+        ]),
+      );
+}
+
+/// A white card with a bold title, used for the Done and Missed groups.
+/// A tappable header folds the list away.
+class GroupCard extends StatefulWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final List<Widget> children;
+  final bool startOpen;
+  const GroupCard({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.children,
+    this.startOpen = true,
+  });
+
+  @override
+  State<GroupCard> createState() => _GroupCardState();
+}
+
+class _GroupCardState extends State<GroupCard> {
+  late bool _open = widget.startOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        InkWell(
+          onTap: () => setState(() => _open = !_open),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(children: [
+                Icon(widget.icon, color: widget.color, size: 24),
+                const SizedBox(width: 12),
+                Expanded(child: Text(widget.title, style: RiderText.body.copyWith(fontWeight: FontWeight.w600))),
+                Icon(_open ? Icons.expand_less : Icons.expand_more, size: 28, color: AppColors.muted),
+              ]),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Column(children: [
+                  const Divider(),
+                  ...widget.children,
+                ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The shape of the route screen (progress card, load bar and a stop card)
+/// in light shimmer, shown while the route loads.
+class RouteSkeleton extends StatelessWidget {
+  const RouteSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading route',
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+        children: const [
+          ShimmerCard(
+            child: Row(children: [
+              ShimmerCircle(size: 44),
+              SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [ShimmerBox(width: 170, height: 22), SizedBox(height: 8), ShimmerLine(width: 110)])),
+            ]),
+          ),
+          SizedBox(height: 16),
+          ShimmerCard(child: ShimmerBox(height: 130, radius: 16)),
+          SizedBox(height: 16),
+          StopCardSkeleton(),
+        ],
+      ),
+    );
+  }
+}
+
+/// A stop card in shimmer: number, customer, address, item chips and buttons.
 class StopCardSkeleton extends StatelessWidget {
   const StopCardSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) => const ShimmerCard(
-        dark: true,
         padding: EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [ShimmerBox(width: 70, height: 20), SizedBox(width: 10), ShimmerBox(width: 90, height: 28, radius: 14), Spacer(), ShimmerBox(width: 50, height: 20)]),
-            SizedBox(height: 14),
-            ShimmerBox(width: 200, height: 28),
-            SizedBox(height: 10),
+            Row(children: [ShimmerCircle(size: 40), SizedBox(width: 12), ShimmerBox(width: 160, height: 24), Spacer(), ShimmerBox(width: 44, height: 18)]),
+            SizedBox(height: 12),
             ShimmerLine(height: 16),
-            SizedBox(height: 8),
-            ShimmerLine(width: 180, height: 16),
             SizedBox(height: 14),
-            Row(children: [ShimmerBox(width: 120, height: 38, radius: 12), SizedBox(width: 6), ShimmerBox(width: 100, height: 38, radius: 12)]),
+            Row(children: [ShimmerBox(width: 130, height: 36, radius: 12), SizedBox(width: 6), ShimmerBox(width: 100, height: 36, radius: 12)]),
             SizedBox(height: 16),
-            ShimmerBox(height: 68, radius: 16),
+            ShimmerBox(height: 62, radius: 16),
             SizedBox(height: 10),
             Row(children: [
               Expanded(child: ShimmerBox(height: 60, radius: 16)),
-              SizedBox(width: 10),
+              SizedBox(width: 8),
+              Expanded(child: ShimmerBox(height: 60, radius: 16)),
+              SizedBox(width: 8),
               Expanded(child: ShimmerBox(height: 60, radius: 16)),
             ]),
           ],
@@ -157,44 +268,20 @@ class StopCardSkeleton extends StatelessWidget {
       );
 }
 
-/// The brand logo on a white rounded plate, so the navy logo shows on dark.
-class LogoPlate extends StatelessWidget {
-  final double height;
-  const LogoPlate({super.key, this.height = 34});
+/// The first letter of the rider's name in a pale navy circle, as in the
+/// consumer Home header.
+class RiderAvatar extends StatelessWidget {
+  final String name;
+  final double radius;
+  const RiderAvatar({super.key, required this.name, this.radius = 20});
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-        child: BrandLogo(height: height),
-      );
-}
-
-/// The status of a stop: pending (gold), delivered (green) or not delivered (red).
-class StatusChip extends StatelessWidget {
-  final String text;
-  final IconData icon;
-  final Color color;
-  const StatusChip({super.key, required this.text, required this.icon, required this.color});
-
-  const StatusChip.pending({super.key, this.text = 'Pending'})
-      : icon = Icons.schedule,
-        color = RiderColors.warn;
-  const StatusChip.delivered({super.key, this.text = 'Delivered'})
-      : icon = Icons.check_circle,
-        color = RiderColors.done;
-  const StatusChip.notDelivered({super.key, this.text = 'Not delivered'})
-      : icon = Icons.cancel,
-        color = RiderColors.bad;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(20)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 6),
-          Text(text, style: RiderText.small.copyWith(color: color, fontWeight: FontWeight.w800)),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.navyLight,
+      child: Text(initial, style: TextStyle(fontSize: radius * 0.9, fontWeight: FontWeight.w600, color: AppColors.navy)),
+    );
+  }
 }

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 /// Look and feel, taken from the Worli Dairy brand: deep navy from the logo,
 /// white rounded cards on a soft watercolour farm picture, warm cream and a
-/// rust brown for prices. Riders get a dark navy version for early mornings.
+/// rust brown for prices. Consumer, rider and admin all use this one theme.
 class AppColors {
   static const navy = Color(0xFF111B50); // main brand colour (buttons, selected tab)
   static const navyDeep = Color(0xFF0B1238);
@@ -37,35 +37,6 @@ class AppTheme {
     );
     // Scaffolds are see-through so the farm picture shows behind every screen.
     return _base(scheme, Colors.transparent);
-  }
-
-  /// Dark navy with a gold accent and big touch targets, for riders.
-  static ThemeData riderDark() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.navy,
-      brightness: Brightness.dark,
-      primary: const Color(0xFFF1C363),
-      onPrimary: const Color(0xFF1B1400),
-      surface: const Color(0xFF151C4A),
-      error: const Color(0xFFFF8A72),
-    );
-    final base = _base(scheme, const Color(0xFF0B1033));
-    return base.copyWith(
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(60),
-          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(60),
-          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-      ),
-    );
   }
 
   static ThemeData _base(ColorScheme scheme, Color background) {

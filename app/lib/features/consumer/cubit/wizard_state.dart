@@ -20,6 +20,7 @@ class WizardState extends Equatable {
   final Product product;
   final String firstDay; // first day a new plan can start
   final String address;
+  final bool located; // the address has a pinned point on the map (older profiles may not)
   final int step;
   final int reached; // furthest step opened, so the sentence keeps its words
   final bool forward; // which way the step slide goes
@@ -34,6 +35,7 @@ class WizardState extends Equatable {
     required this.product,
     required this.firstDay,
     required this.address,
+    this.located = true,
     this.step = 0,
     this.reached = 0,
     this.forward = true,
@@ -48,6 +50,7 @@ class WizardState extends Equatable {
   WizardState copyWith({
     String? firstDay,
     String? address,
+    bool? located,
     int? step,
     int? reached,
     bool? forward,
@@ -62,6 +65,7 @@ class WizardState extends Equatable {
         product: product,
         firstDay: firstDay ?? this.firstDay,
         address: address ?? this.address,
+        located: located ?? this.located,
         step: step ?? this.step,
         reached: reached ?? this.reached,
         forward: forward ?? this.forward,
@@ -95,7 +99,7 @@ class WizardState extends Equatable {
         0 => cadenceChosen,
         2 => length != null,
         3 => startDay != null,
-        4 => hasAddress,
+        4 => hasAddress && located,
         _ => true,
       };
 
@@ -175,7 +179,7 @@ class WizardState extends Equatable {
         const SentencePart.plain(', starting '),
         startDay != null ? SentencePart.value(prettyDay(startDay!), 3) : const SentencePart.empty(3),
         const SentencePart.plain(', delivered to '),
-        reached >= 4 && hasAddress ? const SentencePart.value('Home', 4) : const SentencePart.empty(4),
+        reached >= 4 && hasAddress && located ? const SentencePart.value('Home', 4) : const SentencePart.empty(4),
         const SentencePart.plain('.'),
       ];
 
@@ -184,5 +188,5 @@ class WizardState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [product.id, firstDay, address, step, reached, forward, fromReview, cadence, customDays, qty, length?.days, startDay];
+      [product.id, firstDay, address, located, step, reached, forward, fromReview, cadence, customDays, qty, length?.days, startDay];
 }

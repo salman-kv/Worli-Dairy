@@ -7,8 +7,8 @@ import 'wizard_state.dart';
 /// The six steps of "New subscription". It only holds the customer's choices;
 /// saving the subscription is left to the page, which calls PlansCubit.
 class SubscriptionWizardCubit extends Cubit<WizardState> {
-  SubscriptionWizardCubit({required Product product, required String firstDay, required String address})
-      : super(WizardState(product: product, firstDay: firstDay, address: address));
+  SubscriptionWizardCubit({required Product product, required String firstDay, required String address, bool located = true})
+      : super(WizardState(product: product, firstDay: firstDay, address: address, located: located));
 
   void pickCadence(Cadence c) => emit(state.copyWith(cadence: c));
 
@@ -26,7 +26,7 @@ class SubscriptionWizardCubit extends Cubit<WizardState> {
     if (day.compareTo(state.firstDay) >= 0) emit(state.copyWith(startDay: day));
   }
 
-  void setAddress(String address) => emit(state.copyWith(address: address));
+  void setAddress(String address, {bool located = true}) => emit(state.copyWith(address: address, located: located));
 
   /// The order cutoff moved the first startable day. A start date that is no
   /// longer allowed is cleared and the customer picks again.

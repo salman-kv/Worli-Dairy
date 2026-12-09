@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rxdart/rxdart.dart';
 
+import '../../../core/geo.dart';
 import '../../../core/ist_time.dart';
 import '../../../core/streak_rules.dart';
 import '../../../models/delivery.dart';
@@ -54,8 +55,12 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
   }
 
-  Future<String?> saveDetails({required String name, required String address}) =>
-      guard(() => _auth.updateDetails(state.profile.phone, name: name, address: address));
+  Future<String?> saveDetails({required String name}) =>
+      guard(() => _auth.updateDetails(state.profile.phone, name: name));
+
+  /// Saves the delivery address together with the point the customer pinned.
+  Future<String?> saveLocation(Place place) => guard(
+      () => _auth.updateDetails(state.profile.phone, address: place.address, lat: place.lat, lng: place.lng));
 
   Future<String?> saveInstructions(String text) =>
       guard(() => _auth.updateDetails(state.profile.phone, instructions: text));

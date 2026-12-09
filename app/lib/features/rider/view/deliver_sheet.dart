@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../../../core/format.dart';
 import '../../../core/shimmer.dart';
+import '../../../core/theme.dart';
 import '../../../models/delivery.dart';
 import '../proof/delivery_proof.dart';
 import 'rider_style.dart';
@@ -70,13 +71,16 @@ class _DeliverSheetState extends State<_DeliverSheet> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Delivered to ${stop.customerName}', style: RiderText.title),
             const SizedBox(height: 6),
-            Text('${[for (final l in stop.lines) '${l.qty} x ${l.name}'].join(', ')}  (${rupees(stop.total)})', style: RiderText.body),
+            Text(
+              '${[for (final l in stop.lines) '${l.qty} x ${l.name}'].join(', ')}  (${rupees(stop.total)})',
+              style: RiderText.body.copyWith(color: AppColors.muted),
+            ),
             const SizedBox(height: 16),
             _photoPart(),
             const SizedBox(height: 10),
             _locationLine(),
             const SizedBox(height: 16),
-            const Text('Empty bottles collected', style: RiderText.title),
+            const Text('Empty bottles collected', style: RiderText.body),
             const SizedBox(height: 10),
             _stepper(),
           ]),
@@ -87,10 +91,12 @@ class _DeliverSheetState extends State<_DeliverSheet> {
         child: FilledButton(
           onPressed: _busy ? null : _confirm,
           style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(64),
             backgroundColor: RiderColors.done,
-            foregroundColor: const Color(0xFF1B1400),
-            disabledBackgroundColor: RiderColors.disabledFill,
-            disabledForegroundColor: RiderColors.disabledText,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: AppColors.line,
+            disabledForegroundColor: AppColors.muted,
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 20, fontWeight: FontWeight.w700),
           ),
           child: BusyLabel(busy: _busy, label: 'Confirm delivered', busyLabel: 'Saving...', icon: Icons.check_circle, iconSize: 28),
         ),
@@ -135,19 +141,16 @@ class _DeliverSheetState extends State<_DeliverSheet> {
       future: _location,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return const InfoStrip(icon: Icons.gps_not_fixed, text: 'Getting GPS location...', color: RiderColors.warn);
+          return const InfoStrip(icon: Icons.gps_not_fixed, text: 'Getting GPS location...', color: AppColors.navy, background: AppColors.navyLight);
         }
         if (snap.data == null) {
-          return const InfoStrip(
-            icon: Icons.location_off,
-            text: 'No GPS. Saved with the time only.',
-            color: RiderColors.warn,
-          );
+          return const InfoStrip(icon: Icons.location_off, text: 'No GPS. Saved with the time only.');
         }
         return const InfoStrip(
           icon: Icons.location_on,
           text: 'GPS location and time will be saved.',
           color: RiderColors.done,
+          background: RiderColors.doneLight,
         );
       },
     );
@@ -168,7 +171,7 @@ class _DeliverSheetState extends State<_DeliverSheet> {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
           transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: FadeTransition(opacity: animation, child: child)),
-          child: Text('$_bottles', key: ValueKey(_bottles), textAlign: TextAlign.center, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800)),
+          child: Text('$_bottles', key: ValueKey(_bottles), textAlign: TextAlign.center, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, color: AppColors.navy)),
         ),
       ),
       SizedBox(

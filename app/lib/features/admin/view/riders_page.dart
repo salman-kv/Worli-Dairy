@@ -144,6 +144,11 @@ class _CustomerAssignRow extends StatelessWidget {
       child: Row(
         children: [
           if (number != null) SizedBox(width: 32, child: Text('$number.', style: const TextStyle(color: AppColors.muted))),
+          Tooltip(
+            message: customer.hasLocation ? 'Pinned on the map' : 'No map pin yet',
+            child: Icon(customer.hasLocation ? Icons.location_on : Icons.location_off_outlined, size: 18, color: customer.hasLocation ? AppColors.success : AppColors.rust),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

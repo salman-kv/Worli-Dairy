@@ -65,6 +65,7 @@ class CreateSubscriptionPage extends StatelessWidget {
         product: chosen,
         firstDay: firstEditableId(plans.now, plans.settings),
         address: plans.profile?.address ?? '',
+        located: plans.profile?.hasLocation ?? false,
       ),
       child: const _WizardView(),
     );
@@ -135,8 +136,8 @@ class _WizardViewState extends State<_WizardView> {
     return MultiBlocListener(
       listeners: [
         BlocListener<PlansCubit, PlansState>(
-          listenWhen: (a, b) => a.profile?.address != b.profile?.address,
-          listener: (_, plans) => wizard.setAddress(plans.profile?.address ?? ''),
+          listenWhen: (a, b) => a.profile?.address != b.profile?.address || a.profile?.hasLocation != b.profile?.hasLocation,
+          listener: (_, plans) => wizard.setAddress(plans.profile?.address ?? '', located: plans.profile?.hasLocation ?? false),
         ),
         BlocListener<PlansCubit, PlansState>(listener: (_, plans) => wizard.syncFirstDay(firstEditableId(plans.now, plans.settings))),
       ],

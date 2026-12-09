@@ -18,6 +18,7 @@ import 'repositories/admin_repository.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/catalog_repository.dart';
 import 'repositories/customer_repository.dart';
+import 'repositories/geo_service.dart';
 import 'repositories/rider_repository.dart';
 import 'repositories/route_repository.dart';
 import 'services.dart';
@@ -58,22 +59,22 @@ class WorliDairyApp extends StatelessWidget {
         RepositoryProvider<RouteRepository>.value(value: services.routes),
         RepositoryProvider<RiderRepository>.value(value: services.rider),
         RepositoryProvider<AdminRepository>.value(value: services.admin),
+        RepositoryProvider<GeoService>.value(value: services.geo),
       ],
       child: BlocProvider(
         create: (_) => AuthBloc(services.auth)..add(AppStarted()),
         child: BlocBuilder<AuthBloc, AuthState>(
-          // Riders get a dark theme; everyone else gets the light one.
+          // All three roles share one look.
           buildWhen: (a, b) => a.runtimeType != b.runtimeType || (b is LoggedIn && a is LoggedIn && a.profile.role != b.profile.role),
           builder: (context, state) {
-            final isRider = state is LoggedIn && state.profile.role == Role.rider;
             final isAdmin = state is LoggedIn && state.profile.role == Role.admin;
             return MaterialApp(
               title: 'Worli Dairy',
               debugShowCheckedModeBanner: false,
-              theme: isRider ? AppTheme.riderDark() : AppTheme.light(),
-              // Consumers and the admin panel sit on the watercolour farm picture
-              // (washed out for the admin tables); riders get plain dark navy.
-              builder: (context, child) => isRider ? child! : AppBackground(scrim: isAdmin ? 0.62 : 0, child: child!),
+              theme: AppTheme.light(),
+              // Consumers and riders sit on the watercolour farm picture; the
+              // admin panel has it washed out so its tables stay easy to read.
+              builder: (context, child) => AppBackground(scrim: isAdmin ? 0.62 : 0, child: child!),
               home: _home(state),
             );
           },

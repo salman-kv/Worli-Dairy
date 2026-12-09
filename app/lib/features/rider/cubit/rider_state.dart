@@ -18,7 +18,6 @@ class RiderState extends Equatable {
   final Set<String> saving; // customer ids being saved (double tap guard)
   final bool loaded;
   final bool tomorrowLoaded;
-  final bool showTomorrow;
   final String? error;
   final bool loadChecked;
   final bool reordering;
@@ -36,7 +35,6 @@ class RiderState extends Equatable {
     this.saving = const {},
     this.loaded = false,
     this.tomorrowLoaded = false,
-    this.showTomorrow = false,
     this.error,
     this.loadChecked = false,
     this.reordering = false,
@@ -55,7 +53,6 @@ class RiderState extends Equatable {
     Set<String>? saving,
     bool? loaded,
     bool? tomorrowLoaded,
-    bool? showTomorrow,
     String? error,
     bool clearError = false,
     bool? loadChecked,
@@ -73,7 +70,6 @@ class RiderState extends Equatable {
       saving: saving ?? this.saving,
       loaded: loaded ?? this.loaded,
       tomorrowLoaded: tomorrowLoaded ?? this.tomorrowLoaded,
-      showTomorrow: showTomorrow ?? this.showTomorrow,
       error: clearError ? null : (error ?? this.error),
       loadChecked: loadChecked ?? this.loadChecked,
       reordering: reordering ?? this.reordering,
@@ -147,6 +143,6 @@ class RiderState extends Equatable {
   @override
   List<Object?> get props => [
         day, tomorrow, now, settings, stops, tomorrowStops, unsyncedIds, saving, loaded,
-        tomorrowLoaded, showTomorrow, error, loadChecked, reordering, message, messageSeq,
+        tomorrowLoaded, error, loadChecked, reordering, message, messageSeq,
       ];
 }

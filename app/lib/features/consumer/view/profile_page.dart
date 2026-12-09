@@ -8,6 +8,7 @@ import '../cubit/profile_cubit.dart';
 import 'account_edit_dialog.dart';
 import 'account_help_sheet.dart';
 import 'account_instructions_sheet.dart';
+import 'subscription_wizard/address_step.dart' show chooseDeliveryLocation;
 import 'complaint_sheet.dart';
 import 'entrance.dart';
 import 'plans_page.dart';
@@ -105,8 +106,10 @@ class ProfilePage extends StatelessWidget {
           NavTile(
             icon: Icons.location_on_outlined,
             title: 'Delivery address',
-            subtitle: p.address.isEmpty ? 'Add your delivery address' : p.address,
-            onTap: () => showEditDetails(context, cubit, p),
+            subtitle: p.address.isEmpty
+                ? 'Choose your location on the map'
+                : (p.hasLocation ? p.address : '${p.address}\nTap to pin it on the map'),
+            onTap: () => chooseDeliveryLocation(context),
           ),
           NavTile(icon: Icons.inventory_2_outlined, title: 'Bottle returns', trailingText: '${p.bottlesDue} due'),
           NavTile(

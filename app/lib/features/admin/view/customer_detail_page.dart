@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/brand.dart';
 import '../../../core/format.dart';
@@ -7,6 +8,7 @@ import '../../../core/motion.dart';
 import '../../../core/theme.dart';
 import '../../../models/money.dart';
 import '../../../repositories/admin_repository.dart';
+import '../../location/map_widgets.dart';
 import '../cubit/customer_detail_cubit.dart';
 import '../cubit/customers_cubit.dart';
 import 'admin_loading.dart';
@@ -44,6 +46,16 @@ class CustomerDetailPage extends StatelessWidget {
                           style: const TextStyle(color: AppColors.muted),
                         ),
                         if (profile.address.isNotEmpty) Text(profile.address),
+                        if (profile.hasLocation) ...[
+                          const SizedBox(height: 10),
+                          MiniMap(point: LatLng(profile.lat!, profile.lng!), height: 160),
+                          const SizedBox(height: 4),
+                          Text(distanceFromHub(LatLng(profile.lat!, profile.lng!)), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                        ] else if (profile.address.isNotEmpty)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: Text('No map pin yet. The rider will search by the address text.', style: TextStyle(color: AppColors.rust, fontSize: 13)),
+                          ),
                         const SizedBox(height: 4),
                         Text(row.plan),
                         const Divider(height: 28),

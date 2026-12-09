@@ -7,6 +7,8 @@ class Profile {
   final String name;
   final Role role;
   final String address;
+  final double? lat; // the delivery point the customer chose on the map
+  final double? lng;
   final String instructions; // "Ring the bell", "Hang bag on gate"
   final String riderId; // phone of the assigned rider (consumers only)
   final int routeSeq; // position on the rider's route
@@ -31,6 +33,8 @@ class Profile {
     required this.name,
     required this.role,
     this.address = '',
+    this.lat,
+    this.lng,
     this.instructions = '',
     this.riderId = '',
     this.routeSeq = 0,
@@ -45,6 +49,8 @@ class Profile {
         name: m['name'] ?? '',
         role: Role.values.firstWhere((r) => r.name == m['role'], orElse: () => Role.consumer),
         address: m['address'] ?? '',
+        lat: (m['lat'] as num?)?.toDouble(),
+        lng: (m['lng'] as num?)?.toDouble(),
         instructions: m['instructions'] ?? '',
         riderId: m['riderId'] ?? '',
         routeSeq: (m['routeSeq'] ?? 0) as int,
@@ -58,6 +64,9 @@ class Profile {
         trialTo: m['trialTo'] ?? '',
       );
 
+  /// The customer has pinned their door on the map.
+  bool get hasLocation => lat != null && lng != null;
+
   /// Is [day] inside this customer's trial-offer window?
   bool inTrial(String day) =>
       trialOfferId.isNotEmpty && day.compareTo(trialFrom) >= 0 && day.compareTo(trialTo) <= 0;
@@ -66,6 +75,8 @@ class Profile {
         'name': name,
         'role': role.name,
         'address': address,
+        'lat': lat,
+        'lng': lng,
         'instructions': instructions,
         'riderId': riderId,
         'routeSeq': routeSeq,

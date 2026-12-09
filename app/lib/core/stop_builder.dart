@@ -33,6 +33,8 @@ class StopBuilder {
         customerId: c.phone,
         customerName: c.name,
         address: c.address,
+        lat: c.lat,
+        lng: c.lng,
         instructions: c.instructions,
         routeSeq: c.routeSeq,
         balance: c.balance,

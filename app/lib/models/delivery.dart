@@ -1,4 +1,5 @@
 ﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../core/ist_time.dart';
 import '../core/order_rules.dart';
@@ -133,6 +134,8 @@ class Stop {
   final String customerId;
   final String customerName;
   final String address;
+  final double? lat; // the customer's pinned door, null if they never chose one
+  final double? lng;
   final String instructions;
   final int routeSeq;
   final int balance;
@@ -146,6 +149,8 @@ class Stop {
     required this.customerId,
     required this.customerName,
     required this.address,
+    this.lat,
+    this.lng,
     required this.instructions,
     required this.routeSeq,
     required this.balance,
@@ -154,6 +159,9 @@ class Stop {
     this.trialOfferId = '',
     this.trialDayPrice = 0,
   });
+
+  /// The stop's point on the map, if the customer pinned one.
+  LatLng? get point => lat == null || lng == null ? null : LatLng(lat!, lng!);
 
   int get total => lines.fold(0, (sum, l) => sum + l.total);
   int get units => lines.fold(0, (sum, l) => sum + l.qty);

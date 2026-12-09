@@ -6,6 +6,7 @@ import 'repositories/auth_repository.dart';
 import 'repositories/catalog_repository.dart';
 import 'repositories/customer_repository.dart';
 import 'repositories/db.dart';
+import 'repositories/geo_service.dart';
 import 'repositories/payment_gateway.dart';
 import 'repositories/rider_repository.dart';
 import 'repositories/route_repository.dart';
@@ -19,8 +20,9 @@ class AppServices {
   final RouteRepository routes;
   final RiderRepository rider;
   final AdminRepository admin;
+  final GeoService geo;
 
-  AppServices._(this.auth, this.catalog, this.customer, this.routes, this.rider, this.admin);
+  AppServices._(this.auth, this.catalog, this.customer, this.routes, this.rider, this.admin, this.geo);
 
   factory AppServices.create({PaymentGateway? gateway}) {
     final db = Db(FirebaseFirestore.instance);
@@ -31,6 +33,7 @@ class AppServices {
       RouteRepository(db),
       RiderRepository(db),
       AdminRepository(db),
+      GeoService(),
     );
   }
 }
